@@ -5844,14 +5844,28 @@
     function iniciarPonteLogin() {
         const ponte = window.Kodular || window.AppInventor;
         if (!ponte || typeof ponte.setWebViewString !== 'function') return; // navegador: fluxo manual
-        // v12: dentro do app, a pagina de nomes/selecao nunca aparece.
+        // v12: dentro do app oficial, a pagina de nomes/selecao nao aparece.
         document.getElementById('login-container').style.display = 'none';
         mostrarGateSessao('verificando');
         ponte.setWebViewString('PRONTO::');
+        // v16: WebViewer sem login nativo (ex.: BlockLab) tem ponte Kodular,
+        // mas LOGIN:: nunca chega e a tela ficava eternamente "Entrando...".
+        // Se em ~4s nao chegar, cai para o fluxo manual Wagner/Andrea, igual
+        // ao navegador. No app oficial o LOGIN:: chega antes e nada muda.
+        // O polling continua: se um LOGIN:: tardio chegar, ele ainda vale.
+        const prazoLoginNativo = setTimeout(() => {
+            if (loginNativo || appLiberado) return;
+            window.__cashCasalAuthDiag.estado = 'manual-sem-login-nativo';
+            console.warn('[CashCasal auth] LOGIN:: nao chegou em 4s; fluxo manual (BlockLab/navegador embutido).');
+            esconderCartaoSenha();
+            document.getElementById('login-container').style.display = 'flex';
+            if (typeof startCoinAnimation === 'function') startCoinAnimation();
+        }, 4000);
         setInterval(() => {
             try {
                 const v = ponte.getWebViewString ? ponte.getWebViewString() : '';
                 if (v && v.indexOf('LOGIN::') === 0) {
+                    clearTimeout(prazoLoginNativo);
                     const partes = v.substring(7).split('|');
                     ponte.setWebViewString('');
                     aplicarLoginNativo(partes[0], partes[1], partes[2]);
