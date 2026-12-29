@@ -9,10 +9,9 @@
     <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-auth-compat.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <!-- jsPDF/html2canvas: lazy, carregados so ao exportar PDF (v19) -->
     <style>
 /* ============================================================
    Cash Casal v18 — visual novo (fintech premium do casal)
@@ -494,6 +493,36 @@ body.light-theme .sessao-privacidade{border-top-color:rgba(60,20,45,.12)}
   background:var(--surface);border:1px solid var(--border);border-radius:18px;padding:13px 14px;margin-bottom:9px}
 .third-party-value{font-family:var(--font-display);font-weight:800;font-variant-numeric:tabular-nums}
 .expense-date{font-size:.78rem;color:var(--muted);font-weight:600}
+
+/* ===== v19: pacote auditoria ===== */
+.page-indicators{display:none!important}
+.card,.btn-secondary,.concierge-bubble{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+.btn-small{min-height:44px;min-width:44px;padding:9px 15px}
+.modal-header button,.puck-chat-close{width:48px;height:48px;min-height:48px}
+.concierge-close{width:44px;height:44px;min-height:44px;top:0;right:0}
+input[type=checkbox]{width:28px;height:28px;min-height:28px}
+.concierge-container{left:16px;right:auto;bottom:calc(176px + env(safe-area-inset-bottom));align-items:flex-start}
+.concierge-bubble{border-radius:20px 20px 20px 6px}
+#fab-novo-gasto{z-index:190}
+.puck-chat-panel{z-index:230}
+.empty-state{text-align:center;padding:18px 14px;color:var(--muted);background:var(--surface);border:1px dashed var(--border-strong);border-radius:20px}
+.empty-state .btn{margin-top:12px}
+.danger-zone{border-color:rgba(255,71,87,.55)!important;background:linear-gradient(160deg,rgba(255,71,87,.10),var(--surface))!important}
+.danger-zone .card-title{color:#ff8fa0}
+.campo-invalido{border-color:var(--red)!important;box-shadow:0 0 0 4px rgba(255,71,87,.22)!important}
+body.light-theme{--primary-light:#c2185b;--surface:rgba(255,255,255,.92);--surface2:#fff;--input:#fff;--border:rgba(60,20,45,.16);--border-strong:rgba(194,24,91,.38);--muted:rgba(50,25,45,.78);--faint:rgba(50,25,45,.58)}
+body.light-theme .card,body.light-theme .expense-item,body.light-theme .paid-item,body.light-theme .goal-item,body.light-theme .debtor-item,body.light-theme .message-item,body.light-theme .budget-item,body.light-theme .category-item,body.light-theme .invoice-item,body.light-theme .notification-item,body.light-theme .projection-card,body.light-theme .history-table tr{background:#fff;color:var(--text)}
+body.light-theme input,body.light-theme select,body.light-theme textarea,body.light-theme .swal2-input,body.light-theme .swal2-select{background:#fff!important;color:#241321!important;border-color:rgba(60,20,45,.22)!important}
+body.light-theme .btn-secondary,body.light-theme .settings-menu-btn,body.light-theme .modal-header button{background:#fff;color:#241321}
+body.light-theme .nav-btn{color:rgba(50,25,45,.72)}body.light-theme .nav-btn.active{color:#fff}
+body.light-theme .dashboard-card{background:linear-gradient(160deg,rgba(244,63,127,.12),#fff)}
+body.light-theme .puck-chat-btn{background:#fff;color:#241321}
+body.light-theme .puck-msg.puck{background:#f6e8ef;color:#241321}
+body.light-theme .detail-highlight,body.light-theme .improvement-version,body.light-theme .settings-back-btn{color:#c2185b}
+body.light-theme .swal2-popup{background:#fff!important;color:#241321!important}
+body.light-theme .swal2-title{color:#241321!important}body.light-theme .swal2-html-container{color:rgba(50,25,45,.78)!important}
+body.light-theme .loading-overlay{background:rgba(255,247,250,.82)}
+body.light-theme .danger-zone .card-title{color:#b71c1c}
 </style>
 </head>
 <body>
@@ -510,7 +539,7 @@ body.light-theme .sessao-privacidade{border-top-color:rgba(60,20,45,.12)}
         </select>
         <button id="enter-app-btn" class="btn btn-primary" style="width:100%; margin-top:16px;">Entrar no app</button>
         <div style="margin-top: 16px; font-size: 0.7rem; text-align: center;">Fatura fecha dia 2 de cada mês</div>
-        <div style="margin-top: 8px; font-size: 0.6rem; text-align: center; opacity: 0.5;">v2.22</div>
+        <div style="margin-top: 8px; font-size: 0.6rem; text-align: center; opacity: 0.5;">v2.23</div>
     </div>
 </div>
 
@@ -523,26 +552,26 @@ body.light-theme .sessao-privacidade{border-top-color:rgba(60,20,45,.12)}
     <!-- HEADER -->
     <div class="app-header">
         <div class="header-top">
-            <div class="logo-area modal-trigger" id="logo-area" title="Clique para ver as últimas melhorias">
+            <div class="logo-area modal-trigger" id="logo-area" role="button" tabindex="0" aria-label="Ver últimas melhorias" title="Clique para ver as últimas melhorias">
                 <i class="fas fa-piggy-bank"></i>
                 <h2>CASH CASAL <span class="modal-indicator">🔹</span></h2>
             </div>
             <div class="header-right">
-                <button id="calendar-btn" class="calendar-header" title="Selecionar mês/ano"><i class="fas fa-calendar-alt"></i></button>
+                <button id="calendar-btn" class="calendar-header" title="Selecionar mês/ano" aria-label="Selecionar mês e ano"><i class="fas fa-calendar-alt"></i></button>
                 <span id="global-month-display" class="month-display"></span>
             </div>
         </div>
         <div class="header-bottom">
-            <div class="user-info modal-trigger" id="user-info" title="Clique para ver seu perfil (meta e limite)">
+            <div class="user-info modal-trigger" id="user-info" role="button" tabindex="0" aria-label="Ver seu perfil" title="Clique para ver seu perfil (meta e limite)">
                 <div id="userAvatar" class="profile-avatar">P</div>
                 <span id="user-name-display" class="user-name"></span>
                 <span class="modal-indicator">🔹</span>
             </div>
             <div class="header-actions">
-                <button id="settings-icon" class="settings-icon modal-trigger-icon" title="Configurações"><i class="fas fa-cog"></i><span class="modal-indicator">🔹</span></button>
-                <button id="bell-icon" class="bell-icon modal-trigger-icon" title="Notificações"><i class="fas fa-bell"></i><span id="bell-badge" class="badge" style="display: none;">0</span><span class="modal-indicator">🔹</span></button>
-                <button id="theme-icon-header" class="theme-icon"><i class="fas fa-moon"></i></button>
-                <button id="logoutBtn" class="logout-btn" title="Sair"><i class="fas fa-sign-out-alt"></i></button>
+                <button id="settings-icon" class="settings-icon modal-trigger-icon" title="Configurações" aria-label="Configurações"><i class="fas fa-cog"></i><span class="modal-indicator">🔹</span></button>
+                <button id="bell-icon" class="bell-icon modal-trigger-icon" title="Notificações" aria-label="Notificações"><i class="fas fa-bell"></i><span id="bell-badge" class="badge" style="display: none;">0</span><span class="modal-indicator">🔹</span></button>
+                <button id="theme-icon-header" class="theme-icon" aria-label="Alternar tema claro ou escuro"><i class="fas fa-moon"></i></button>
+                <button id="logoutBtn" class="logout-btn" title="Sair" aria-label="Sair"><i class="fas fa-sign-out-alt"></i></button>
             </div>
         </div>
     </div>
@@ -590,10 +619,10 @@ body.light-theme .sessao-privacidade{border-top-color:rgba(60,20,45,.12)}
                 <div style="background: rgba(233,30,99,0.08); border-radius: 16px; padding: 12px; margin-bottom: 12px;">
                     <div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center;">
                         <span style="font-weight: 600; flex: 1;">🎯 Meta de economia</span>
-                        <input type="text" id="meta-valor" step="100" value="500" style="flex: 2; min-width: 100px;">
+                        <input type="text" id="meta-valor" step="100" value="500" style="flex: 2; min-width: 100px;" inputmode="decimal" autocomplete="off">
                         <button class="btn btn-primary" id="set-meta-btn" style="flex: 1; min-width: 80px;">Definir</button>
                     </div>
-                    <div class="progress-bar" style="margin-top: 6px;"><div class="progress-fill" id="meta-fill"></div></div>
+                    <div class="progress-bar" role="progressbar" aria-label="Progresso da meta de economia" aria-valuemin="0" aria-valuemax="100" style="margin-top: 6px;"><div class="progress-fill" id="meta-fill"></div></div>
                     <div id="meta-progress" style="text-align: center; margin-top: 2px; font-size: 0.85rem;">0%</div>
                 </div>
                 <div id="goals-dashboard-list"></div>
@@ -614,12 +643,6 @@ body.light-theme .sessao-privacidade{border-top-color:rgba(60,20,45,.12)}
             <div id="limit-alert-partner1" class="limit-alert-container"></div>
             <div class="card"><div class="card-title"><i class="fas fa-clock"></i> Gastos pendentes de <span id="partner1-name-label"></span></div><div id="partner1-expenses-list"></div></div>
             <div class="card"><div class="card-title"><i class="fas fa-check-circle"></i> Gastos quitados de <span id="partner1-paid-label"></span></div><div id="partner1-paid-list"></div></div>
-            <!-- Botão de excluir todas as despesas do parceiro 1 -->
-            <div class="card" style="border-color: #c62828;">
-                <div class="card-title" style="color: #c62828;"><i class="fas fa-trash-alt"></i> Excluir todas as despesas de <span id="delete-partner1-name"></span></div>
-                <button id="delete-all-partner1-btn" class="btn btn-danger" style="width:100%;">🗑️ Excluir todas as despesas de <span id="delete-partner1-name-btn"></span></button>
-                <div class="info-message" style="font-size:0.7rem;">⚠️ Esta ação removerá permanentemente todas as despesas (normais, parceladas e recorrentes) deste parceiro.</div>
-            </div>
         </div>
         <!-- Página 2: Gastos Parceiro 2 -->
         <div class="swipe-page" data-page="2" id="page-partner2">
@@ -636,29 +659,23 @@ body.light-theme .sessao-privacidade{border-top-color:rgba(60,20,45,.12)}
             </div>
             <div class="card"><div class="card-title"><i class="fas fa-clock"></i> Gastos pendentes de <span id="partner2-name-label"></span></div><div id="partner2-expenses-list"></div></div>
             <div class="card"><div class="card-title"><i class="fas fa-check-circle"></i> Gastos quitados de <span id="partner2-paid-label"></span></div><div id="partner2-paid-list"></div></div>
-            <!-- Botão de excluir todas as despesas do parceiro 2 -->
-            <div class="card" style="border-color: #c62828;">
-                <div class="card-title" style="color: #c62828;"><i class="fas fa-trash-alt"></i> Excluir todas as despesas de <span id="delete-partner2-name"></span></div>
-                <button id="delete-all-partner2-btn" class="btn btn-danger" style="width:100%;">🗑️ Excluir todas as despesas de <span id="delete-partner2-name-btn"></span></button>
-                <div class="info-message" style="font-size:0.7rem;">⚠️ Esta ação removerá permanentemente todas as despesas (normais, parceladas e recorrentes) deste parceiro.</div>
-            </div>
         </div>
         <!-- Página 3: Nova despesa -->
         <div class="swipe-page" data-page="3">
             <div class="card"><div class="card-title"><i class="fas fa-plus-circle"></i> Nova despesa</div>
                 <form id="expense-form">
-                    <div class="form-row"><div class="input-group"><label>Descrição</label><input type="text" id="descricao" required placeholder="Ex: Supermercado"></div><div class="input-group"><label>Valor total (R$)</label><input type="text" id="valor-total" required placeholder="0,00"></div></div>
-                    <div class="form-row"><div class="input-group"><label>Total parcelas</label><input type="number" id="parcelas" value="1" min="1" required></div><div class="input-group"><label>Parcelas já pagas</label><input type="number" id="parcelasPagas" value="0" min="0"></div></div>
-                    <div class="form-row"><div class="input-group"><label>Data da compra</label><input type="date" id="start-date" required></div><div class="input-group"><label>Categoria</label><select id="categoria"></select></div></div>
-                    <div class="form-row"><div class="input-group"><label>Quem pagou?</label><select id="paid-by"><option value="partner1">Parceiro 1</option><option value="partner2">Parceiro 2</option><option value="both">Dividido</option></select></div>
-                        <div class="input-group"><label>Divisão</label><select id="split-type"><option value="50-50">50/50</option><option value="custom-percent">% custom</option><option value="proportional-income">Proporcional à renda</option><option value="100-payer">100% para quem pagou</option></select></div>
-                        <div class="input-group"><label>% p/ parceiro 1</label><input type="number" id="custom-split" step="1" min="0" max="100" style="display:none;"></div>
+                    <div class="form-row"><div class="input-group"><label for="descricao">Descrição</label><input type="text" id="descricao" required placeholder="Ex: Supermercado"></div><div class="input-group"><label for="valor-total">Valor total (R$)</label><input type="text" id="valor-total" required placeholder="0,00" inputmode="decimal" autocomplete="off"></div></div>
+                    <div class="form-row"><div class="input-group"><label for="parcelas">Total parcelas</label><input type="number" id="parcelas" value="1" min="1" required inputmode="numeric"></div><div class="input-group"><label for="parcelasPagas">Parcelas já pagas</label><input type="number" id="parcelasPagas" value="0" min="0" inputmode="numeric"></div></div>
+                    <div class="form-row"><div class="input-group"><label for="start-date">Data da compra</label><input type="date" id="start-date" required></div><div class="input-group"><label for="categoria">Categoria</label><select id="categoria"></select></div></div>
+                    <div class="form-row"><div class="input-group"><label for="paid-by">Quem pagou?</label><select id="paid-by"><option value="partner1">Parceiro 1</option><option value="partner2">Parceiro 2</option><option value="both">Dividido</option></select></div>
+                        <div class="input-group"><label for="split-type">Divisão</label><select id="split-type"><option value="50-50">50/50</option><option value="custom-percent">% custom</option><option value="proportional-income">Proporcional à renda</option><option value="100-payer">100% para quem pagou</option></select></div>
+                        <div class="input-group"><label for="custom-split">% p/ parceiro 1</label><input type="number" id="custom-split" step="1" min="0" max="100" style="display:none;" inputmode="numeric"></div>
                     </div>
-                    <div class="form-row"><div class="input-group"><label>Recorrente?</label><select id="recorrente"><option value="none">Não</option><option value="monthly">Mensal</option></select></div>
-                        <div class="input-group"><label>Dividir com terceiros?</label><select id="has-third-parties"><option value="no">Não</option><option value="yes">Sim</option></select></div>
+                    <div class="form-row"><div class="input-group"><label for="recorrente">Recorrente?</label><select id="recorrente"><option value="none">Não</option><option value="monthly">Mensal</option></select></div>
+                        <div class="input-group"><label for="has-third-parties">Dividir com terceiros?</label><select id="has-third-parties"><option value="no">Não</option><option value="yes">Sim</option></select></div>
                     </div>
                     <div id="third-parties-container" style="display: none;"><div id="third-parties-list"></div><button type="button" id="add-third-party-btn" class="btn btn-secondary" style="margin-top:8px; width:100%;">+ Adicionar pessoa</button></div>
-                    <div class="input-group"><label>Observação</label><input type="text" id="observacao" placeholder="Opcional"></div>
+                    <div class="input-group"><label for="observacao">Observação</label><input type="text" id="observacao" placeholder="Opcional"></div>
                     <div id="preview-division" style="margin: 8px 0; font-size: 0.75rem;"></div>
                     <div style="display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px;"><button type="button" id="add-expense-btn" class="btn btn-primary" style="flex:1;">💾 Salvar</button><button type="button" id="cancel-edit-btn" class="btn btn-secondary" style="display:none; flex:1;">Cancelar</button><button type="button" id="clear-expense-btn" class="btn btn-secondary" style="flex:1;">Limpar</button></div>
                 </form>
@@ -670,20 +687,14 @@ body.light-theme .sessao-privacidade{border-top-color:rgba(60,20,45,.12)}
             <div class="card">
                 <div class="card-title"><i class="fas fa-history"></i> Histórico (todas as despesas)</div>
                 <div class="filters-row">
-                    <div class="filter-group"><label><i class="fas fa-search"></i> Descrição</label><input type="text" id="filter-desc" placeholder="Ex: mercado"></div>
-                    <div class="filter-group"><label><i class="fas fa-tag"></i> Categoria</label><select id="filter-category"><option value="">Todas</option></select></div>
-                    <div class="filter-group"><label><i class="fas fa-user"></i> Pagador</label><select id="filter-payer"><option value="">Todos</option><option value="partner1">Parceiro 1</option><option value="partner2">Parceiro 2</option></select></div>
-                    <div class="filter-group"><label><i class="fas fa-sort"></i> Ordenar por</label><select id="sort-order"><option value="date_asc">Data (mais antiga)</option><option value="date_desc">Data (mais recente)</option><option value="value_asc">Valor (menor)</option><option value="value_desc">Valor (maior)</option><option value="category_asc">Categoria (A-Z)</option><option value="description_asc">Descrição (A-Z)</option></select></div>
+                    <div class="filter-group"><label for="filter-desc"><i class="fas fa-search"></i> Descrição</label><input type="text" id="filter-desc" placeholder="Ex: mercado"></div>
+                    <div class="filter-group"><label for="filter-category"><i class="fas fa-tag"></i> Categoria</label><select id="filter-category"><option value="">Todas</option></select></div>
+                    <div class="filter-group"><label for="filter-payer"><i class="fas fa-user"></i> Pagador</label><select id="filter-payer"><option value="">Todos</option><option value="partner1">Parceiro 1</option><option value="partner2">Parceiro 2</option></select></div>
+                    <div class="filter-group"><label for="sort-order"><i class="fas fa-sort"></i> Ordenar por</label><select id="sort-order"><option value="date_asc">Data (mais antiga)</option><option value="date_desc">Data (mais recente)</option><option value="value_asc">Valor (menor)</option><option value="value_desc">Valor (maior)</option><option value="category_asc">Categoria (A-Z)</option><option value="description_asc">Descrição (A-Z)</option></select></div>
                     <div class="filter-group"><label>&nbsp;</label><button id="clear-filters" class="btn btn-secondary" style="width:100%;"><i class="fas fa-eraser"></i> Limpar</button></div>
                 </div>
                 <div id="selectionBar" class="selection-bar" style="display:none;"><span><i class="fas fa-check-circle"></i> <span id="selectedCount">0</span> selecionada(s)</span><div style="display: flex; gap: 8px;"><button id="selectAllBtn" class="btn btn-secondary"><i class="fas fa-check-double"></i> Todos</button><button id="deleteSelectedBtn" class="btn btn-danger"><i class="fas fa-trash-alt"></i> Excluir</button></div></div>
-                <div style="overflow-x: auto;"><table class="history-table" id="historyTable"><thead><tr><th style="width:30px"><input type="checkbox" id="headerCheckbox" style="width:16px;height:16px;"></th><th>Descrição / Detalhes</th><th>Valor parcela atual</th><th>Data parcela</th><th>Pagador</th><th>Status</th><th>Ações</th></tr></thead><tbody id="tabela-historico"></tbody></table></div>
-            </div>
-            <!-- Botão de excluir todas as despesas do casal -->
-            <div class="card" style="border-color: #c62828; margin-top: 16px;">
-                <div class="card-title" style="color: #c62828;"><i class="fas fa-trash-alt"></i> Excluir todas as despesas do casal</div>
-                <button id="delete-all-expenses-btn" class="btn btn-danger" style="width:100%;">🗑️ Excluir TODAS as despesas do casal</button>
-                <div class="info-message" style="font-size:0.7rem;">⚠️ Esta ação removerá permanentemente todas as despesas (normais, parceladas e recorrentes) de ambos os parceiros, incluindo templates de recorrência.</div>
+                <div style="overflow-x: auto;"><table class="history-table" id="historyTable"><thead><tr><th style="width:30px"><input type="checkbox" id="headerCheckbox" aria-label="Selecionar todas as despesas"></th><th>Descrição / Detalhes</th><th>Valor parcela atual</th><th>Data parcela</th><th>Pagador</th><th>Status</th><th>Ações</th></tr></thead><tbody id="tabela-historico"></tbody></table></div>
             </div>
         </div>
         <!-- Página 5: Mural -->
@@ -698,7 +709,7 @@ body.light-theme .sessao-privacidade{border-top-color:rgba(60,20,45,.12)}
             </div>
         </div>
     </div>
-    <div class="page-indicators" id="pageIndicators"></div>
+    <div class="page-indicators" id="pageIndicators" aria-hidden="true" style="display:none"></div>
 </div>
 
 <!-- ===== BARRA INFERIOR ===== -->
@@ -713,11 +724,11 @@ body.light-theme .sessao-privacidade{border-top-color:rgba(60,20,45,.12)}
 </div>
 
 <!-- ===== MODAL DE NOTIFICAÇÕES ===== -->
-<div id="notifications-modal" class="notifications-modal">
+<div id="notifications-modal" class="notifications-modal" role="dialog" aria-modal="true">
     <div class="modal-content">
         <div class="modal-header">
             <h3><i class="fas fa-bell"></i> Atividades Recentes</h3>
-            <button id="close-notifications-btn"><i class="fas fa-times"></i></button>
+            <button id="close-notifications-btn" aria-label="Fechar notificações"><i class="fas fa-times"></i></button>
         </div>
         <div class="modal-body" id="notifications-list">
             <div style="text-align:center; padding:16px;">Carregando...</div>
@@ -726,11 +737,11 @@ body.light-theme .sessao-privacidade{border-top-color:rgba(60,20,45,.12)}
 </div>
 
 <!-- ===== MODAL DE DEVEDORES ===== -->
-<div id="debtors-modal" class="debtors-modal">
+<div id="debtors-modal" class="debtors-modal" role="dialog" aria-modal="true">
     <div class="modal-content">
         <div class="modal-header">
             <h3><i class="fas fa-hand-holding-usd"></i> Devedores</h3>
-            <button id="close-debtors-btn"><i class="fas fa-times"></i></button>
+            <button id="close-debtors-btn" aria-label="Fechar devedores"><i class="fas fa-times"></i></button>
         </div>
         <div class="modal-body" id="debtors-modal-body">
             <div style="text-align:center; padding:16px;">Carregando...</div>
@@ -739,11 +750,11 @@ body.light-theme .sessao-privacidade{border-top-color:rgba(60,20,45,.12)}
 </div>
 
 <!-- ===== MODAL DE CONFIGURAÇÕES ===== -->
-<div id="settings-modal" class="settings-modal">
+<div id="settings-modal" class="settings-modal" role="dialog" aria-modal="true">
     <div class="modal-content">
         <div class="modal-header">
             <h3><i class="fas fa-cog"></i> Configurações</h3>
-            <button id="close-settings-btn"><i class="fas fa-times"></i></button>
+            <button id="close-settings-btn" aria-label="Fechar configurações"><i class="fas fa-times"></i></button>
         </div>
         <div class="modal-body" id="settings-modal-body">
             <!-- MENU PRINCIPAL -->
@@ -760,6 +771,7 @@ body.light-theme .sessao-privacidade{border-top-color:rgba(60,20,45,.12)}
                 <button class="settings-menu-btn" data-section="final-installments"><i class="fas fa-calendar-check"></i> Parcelas Finais</button>
                 <button class="settings-menu-btn" data-section="closing"><i class="fas fa-file-invoice-dollar"></i> Fechamento Mensal</button>
                 <button class="settings-menu-btn" data-section="invoices"><i class="fas fa-receipt"></i> Faturas</button>
+                <button class="settings-menu-btn" data-section="danger-zone"><i class="fas fa-exclamation-triangle"></i> Zona de perigo</button>
             </div>
 
             <!-- SEÇÃO: Metas de economia do casal -->
@@ -769,10 +781,10 @@ body.light-theme .sessao-privacidade{border-top-color:rgba(60,20,45,.12)}
                     <div class="card-title"><i class="fas fa-bullseye"></i> Metas de Economia do Casal</div>
                     <div id="goals-list-settings"></div>
                     <div class="goal-add-form">
-                        <div class="input-group"><label>Nome da meta</label><input type="text" id="new-goal-name-settings" placeholder="Ex: Viagem"></div>
-                        <div class="input-group"><label>Alvo (R$)</label><input type="text" id="new-goal-target-settings" step="100" placeholder="0,00"></div>
-                        <div class="input-group"><label>Atual (R$)</label><input type="text" id="new-goal-current-settings" step="100" placeholder="0,00" value="0"></div>
-                        <div class="input-group"><label>Prazo</label><input type="date" id="new-goal-deadline-settings"></div>
+                        <div class="input-group"><label for="new-goal-name-settings">Nome da meta</label><input type="text" id="new-goal-name-settings" placeholder="Ex: Viagem"></div>
+                        <div class="input-group"><label for="new-goal-target-settings">Alvo (R$)</label><input type="text" id="new-goal-target-settings" step="100" placeholder="0,00" inputmode="decimal" autocomplete="off"></div>
+                        <div class="input-group"><label for="new-goal-current-settings">Atual (R$)</label><input type="text" id="new-goal-current-settings" step="100" placeholder="0,00" value="0" inputmode="decimal" autocomplete="off"></div>
+                        <div class="input-group"><label for="new-goal-deadline-settings">Prazo</label><input type="date" id="new-goal-deadline-settings"></div>
                         <button id="add-goal-btn-settings" class="btn btn-primary">Adicionar</button>
                     </div>
                 </div>
@@ -783,8 +795,8 @@ body.light-theme .sessao-privacidade{border-top-color:rgba(60,20,45,.12)}
                 <button class="settings-back-btn" data-back="income"><i class="fas fa-arrow-left"></i> Voltar</button>
                 <div class="card">
                     <div class="card-title"><i class="fas fa-chart-line"></i> Renda compartilhada</div>
-                    <div class="income-row"><span>💰 <span id="income-name1"></span>:</span><input type="text" id="income1" step="100" value="0" style="flex:2;"></div>
-                    <div class="income-row"><span>💰 <span id="income-name2"></span>:</span><input type="text" id="income2" step="100" value="0" style="flex:2;"></div>
+                    <div class="income-row"><span>💰 <span id="income-name1"></span>:</span><input type="text" id="income1" step="100" value="0" style="flex:2;" inputmode="decimal" autocomplete="off"></div>
+                    <div class="income-row"><span>💰 <span id="income-name2"></span>:</span><input type="text" id="income2" step="100" value="0" style="flex:2;" inputmode="decimal" autocomplete="off"></div>
                     <div id="income-summary" class="info-message"></div>
                     <button id="save-income-btn" class="btn btn-primary">Salvar rendas</button>
                 </div>
@@ -798,7 +810,7 @@ body.light-theme .sessao-privacidade{border-top-color:rgba(60,20,45,.12)}
                     <div id="budget-list"></div>
                     <div style="display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px;">
                         <input type="text" id="new-budget-cat" placeholder="Categoria" list="categoryList" style="flex:2;">
-                        <input type="text" id="new-budget-value" placeholder="Limite R$" style="flex:1;">
+                        <input type="text" id="new-budget-value" placeholder="Limite R$" style="flex:1;" inputmode="decimal" autocomplete="off">
                         <button id="add-budget-btn" class="btn btn-primary">Definir</button>
                     </div>
                 </div>
@@ -843,7 +855,7 @@ body.light-theme .sessao-privacidade{border-top-color:rgba(60,20,45,.12)}
                 <div class="card">
                     <div class="card-title"><i class="fas fa-palette"></i> Personalizar tema</div>
                     <div class="form-row">
-                        <div class="input-group"><label>Cor principal</label><input type="color" id="primary-color-picker" value="#e91e63"></div>
+                        <div class="input-group"><label for="primary-color-picker">Cor principal</label><input type="color" id="primary-color-picker" value="#e91e63"></div>
                         <div class="input-group"><label>Visualização</label><div class="color-preview" id="color-preview" style="background-color:#e91e63;"></div></div>
                     </div>
                     <button id="reset-color-btn" class="btn btn-secondary" style="width:100%; margin-top:8px;">🔄 Restaurar cor padrão (rosa)</button>
@@ -871,14 +883,14 @@ body.light-theme .sessao-privacidade{border-top-color:rgba(60,20,45,.12)}
                     <div class="card-title"><i class="fas fa-cloud-upload-alt"></i> Backup Automático</div>
                     <div class="form-row">
                         <div class="input-group" style="flex: 1;">
-                            <label><i class="fas fa-power-off"></i> Ativar backup automático</label>
+                            <label for="auto-backup-toggle"><i class="fas fa-power-off"></i> Ativar backup automático</label>
                             <div style="display: flex; align-items: center; gap: 8px; margin-top: 4px;">
                                 <input type="checkbox" id="auto-backup-toggle" style="width: auto; min-height: unset; transform: scale(1.2); margin-right: 8px;">
                                 <span id="auto-backup-status" style="font-size:0.8rem;">Desativado</span>
                             </div>
                         </div>
                         <div class="input-group" style="flex: 1;">
-                            <label><i class="fas fa-calendar-alt"></i> Intervalo</label>
+                            <label for="backup-interval"><i class="fas fa-calendar-alt"></i> Intervalo</label>
                             <select id="backup-interval">
                                 <option value="daily">Diário</option>
                                 <option value="weekly">Semanal</option>
@@ -910,8 +922,8 @@ body.light-theme .sessao-privacidade{border-top-color:rgba(60,20,45,.12)}
                     <div class="card-title"><i class="fas fa-file-invoice-dollar"></i> Fechamento Mensal</div>
                     <div class="info-message" style="margin-bottom: 12px;">📆 Período de fatura: do dia 2 ao dia 1 do mês seguinte</div>
                     <div class="filters-row" style="margin-bottom: 16px;">
-                        <div class="filter-group"><label>Mês de referência</label><select id="closing-month"></select></div>
-                        <div class="filter-group"><label>Ano</label><select id="closing-year"></select></div>
+                        <div class="filter-group"><label for="closing-month">Mês de referência</label><select id="closing-month"></select></div>
+                        <div class="filter-group"><label for="closing-year">Ano</label><select id="closing-year"></select></div>
                         <div class="filter-group"><label>&nbsp;</label><button id="update-closing-btn" class="btn btn-primary">Atualizar</button></div>
                     </div>
                     <div id="closing-summary" class="dashboard-row" style="margin-top: 16px;">
@@ -934,16 +946,41 @@ body.light-theme .sessao-privacidade{border-top-color:rgba(60,20,45,.12)}
                     <button id="refresh-invoices-btn" class="btn btn-secondary" style="width:100%; margin-top:8px;">🔄 Recarregar faturas</button>
                 </div>
             </div>
+            <!-- SEÇÃO: Zona de perigo (v19) -->
+            <div id="settings-section-danger-zone" class="settings-section">
+                <button class="settings-back-btn" data-back="danger-zone"><i class="fas fa-arrow-left"></i> Voltar</button>
+                <div class="card danger-zone"><div class="card-title"><i class="fas fa-exclamation-triangle"></i> Zona de perigo</div>
+                <div class="info-message">Ações irreversíveis. Confira antes de excluir.</div></div>
+            <!-- Botão de excluir todas as despesas do parceiro 1 -->
+            <div class="card danger-zone">
+                <div class="card-title" style="color: #c62828;"><i class="fas fa-trash-alt"></i> Excluir todas as despesas de <span id="delete-partner1-name"></span></div>
+                <button id="delete-all-partner1-btn" class="btn btn-danger" style="width:100%;">🗑️ Excluir todas as despesas de <span id="delete-partner1-name-btn"></span></button>
+                <div class="info-message" style="font-size:0.7rem;">⚠️ Esta ação removerá permanentemente todas as despesas (normais, parceladas e recorrentes) deste parceiro.</div>
+            </div>
+            <!-- Botão de excluir todas as despesas do parceiro 2 -->
+            <div class="card danger-zone">
+                <div class="card-title" style="color: #c62828;"><i class="fas fa-trash-alt"></i> Excluir todas as despesas de <span id="delete-partner2-name"></span></div>
+                <button id="delete-all-partner2-btn" class="btn btn-danger" style="width:100%;">🗑️ Excluir todas as despesas de <span id="delete-partner2-name-btn"></span></button>
+                <div class="info-message" style="font-size:0.7rem;">⚠️ Esta ação removerá permanentemente todas as despesas (normais, parceladas e recorrentes) deste parceiro.</div>
+            </div>
+            <!-- Botão de excluir todas as despesas do casal -->
+            <div class="card danger-zone" style="margin-top: 16px;">
+                <div class="card-title" style="color: #c62828;"><i class="fas fa-trash-alt"></i> Excluir todas as despesas do casal</div>
+                <button id="delete-all-expenses-btn" class="btn btn-danger" style="width:100%;">🗑️ Excluir TODAS as despesas do casal</button>
+                <div class="info-message" style="font-size:0.7rem;">⚠️ Esta ação removerá permanentemente todas as despesas (normais, parceladas e recorrentes) de ambos os parceiros, incluindo templates de recorrência.</div>
+            </div>
+            </div>
+
         </div>
     </div>
 </div>
 
 <!-- ===== MODAL DE DETALHES DA FATURA ===== -->
-<div id="invoice-details-modal" class="invoice-details-modal">
+<div id="invoice-details-modal" class="invoice-details-modal" role="dialog" aria-modal="true">
     <div class="modal-content">
         <div class="modal-header">
             <h3 id="invoice-details-title">📄 Detalhes da Fatura</h3>
-            <button id="close-invoice-details-btn"><i class="fas fa-times"></i></button>
+            <button id="close-invoice-details-btn" aria-label="Fechar detalhes da fatura"><i class="fas fa-times"></i></button>
         </div>
         <div class="modal-body" id="invoice-details-body">
             <div style="text-align:center; padding:16px;">Carregando...</div>
@@ -952,11 +989,11 @@ body.light-theme .sessao-privacidade{border-top-color:rgba(60,20,45,.12)}
 </div>
 
 <!-- ===== MODAL DE MELHORIAS ===== -->
-<div id="improvements-modal" class="improvements-modal">
+<div id="improvements-modal" class="improvements-modal" role="dialog" aria-modal="true">
     <div class="modal-content">
         <div class="modal-header">
             <h3><i class="fas fa-star"></i> Últimas Melhorias</h3>
-            <button id="close-improvements-btn"><i class="fas fa-times"></i></button>
+            <button id="close-improvements-btn" aria-label="Fechar melhorias"><i class="fas fa-times"></i></button>
         </div>
         <div class="modal-body" id="improvements-modal-body">
             <div style="text-align:center; padding:16px;">Carregando...</div>
@@ -965,27 +1002,27 @@ body.light-theme .sessao-privacidade{border-top-color:rgba(60,20,45,.12)}
 </div>
 
 <!-- ===== MODAL DE PERFIL ===== -->
-<div id="profile-modal" class="profile-modal">
+<div id="profile-modal" class="profile-modal" role="dialog" aria-modal="true">
     <div class="modal-content">
         <div class="modal-header">
             <h3><i class="fas fa-user-circle"></i> Perfil de <span id="profile-name"></span></h3>
-            <button id="close-profile-btn"><i class="fas fa-times"></i></button>
+            <button id="close-profile-btn" aria-label="Fechar perfil"><i class="fas fa-times"></i></button>
         </div>
         <div class="modal-body" id="profile-modal-body">
             <div class="profile-section">
                 <h4><i class="fas fa-bullseye"></i> Meta individual</h4>
                 <div class="form-row">
-                    <div class="input-group"><label>Alvo (R$)</label><input type="text" id="profile-goal-target" placeholder="Alvo R$"></div>
-                    <div class="input-group"><label>Atual (R$)</label><input type="text" id="profile-goal-current" placeholder="Atual R$"></div>
+                    <div class="input-group"><label for="profile-goal-target">Alvo (R$)</label><input type="text" id="profile-goal-target" placeholder="Alvo R$" inputmode="decimal" autocomplete="off"></div>
+                    <div class="input-group"><label for="profile-goal-current">Atual (R$)</label><input type="text" id="profile-goal-current" placeholder="Atual R$" inputmode="decimal" autocomplete="off"></div>
                 </div>
                 <button id="profile-save-goal-btn" class="btn btn-primary" style="width:100%;">Salvar meta</button>
-                <div class="progress-bar"><div class="progress-fill" id="profile-goal-progress-fill"></div></div>
+                <div class="progress-bar" role="progressbar" aria-label="Progresso da meta individual" aria-valuemin="0" aria-valuemax="100"><div class="progress-fill" id="profile-goal-progress-fill"></div></div>
                 <div id="profile-goal-progress-text" style="text-align:center; margin-top:4px; font-size:0.85rem;">0%</div>
             </div>
             <div class="profile-section">
                 <h4><i class="fas fa-chart-line"></i> Limite de gasto mensal</h4>
                 <div class="form-row">
-                    <div class="input-group"><label>Valor limite (R$)</label><input type="text" id="profile-limit" placeholder="Ex: 1000"></div>
+                    <div class="input-group"><label for="profile-limit">Valor limite (R$)</label><input type="text" id="profile-limit" placeholder="Ex: 1000" inputmode="decimal" autocomplete="off"></div>
                 </div>
                 <button id="profile-save-limit-btn" class="btn btn-primary" style="width:100%;">Definir limite</button>
                 <div id="profile-limit-alert" class="alert-warning" style="display: none; margin-top:8px;">
@@ -997,7 +1034,7 @@ body.light-theme .sessao-privacidade{border-top-color:rgba(60,20,45,.12)}
     </div>
 </div>
 
-<div class="concierge-container" id="conciergeContainer" style="display:none;"><span class="auth-seal" id="authSeal" title=""></span><div class="concierge-bubble" id="conciergeBubble" style="display: none;"><button class="concierge-close" id="conciergeClose" title="Fechar dica" aria-label="Fechar dica">×</button><span id="conciergeMessage"></span></div><div class="concierge-avatar" id="conciergeAvatar" title="Dicas do ciclo (toque para outra)"><i class="fas fa-robot"></i><span class="concierge-badge" id="conciergeBadge"></span></div></div>
+<div class="concierge-container" id="conciergeContainer" style="display:none;"><span class="auth-seal" id="authSeal" title=""></span><div class="concierge-bubble" id="conciergeBubble" style="display: none;"><button class="concierge-close" id="conciergeClose" title="Fechar dica" aria-label="Fechar dica">×</button><span id="conciergeMessage"></span></div><div class="concierge-avatar" id="conciergeAvatar" role="button" tabindex="0" aria-label="Dicas do ciclo" title="Dicas do ciclo (toque para outra)"><i class="fas fa-robot"></i><span class="concierge-badge" id="conciergeBadge"></span></div></div>
 
 <div class="sessao-card" id="sessaoCard" role="dialog" aria-modal="true" aria-labelledby="sessaoTitulo">
   <canvas class="sessao-coins-canvas" id="sessao-coins-canvas" aria-hidden="true"></canvas>
@@ -1336,7 +1373,7 @@ body.light-theme .sessao-privacidade{border-top-color:rgba(60,20,45,.12)}
         ctx.beginPath();
         ctx.arc(0, 0, coin.radius, 0, Math.PI * 2);
         ctx.fillStyle = coin.color;
-        ctx.shadowBlur = 6;
+        ctx.shadowBlur = 0;
         ctx.shadowColor = "rgba(0,0,0,0.3)";
         ctx.fill();
         ctx.beginPath();
@@ -1345,7 +1382,7 @@ body.light-theme .sessao-privacidade{border-top-color:rgba(60,20,45,.12)}
         ctx.fill();
         ctx.font = `${coin.radius * 1.2}px "Font Awesome 6 Free"`;
         ctx.fillStyle = "#b8860b";
-        ctx.shadowBlur = 2;
+        ctx.shadowBlur = 0;
         ctx.fillText("$", -coin.radius * 0.4, coin.radius * 0.4);
         ctx.restore();
     }
@@ -1482,7 +1519,9 @@ body.light-theme .sessao-privacidade{border-top-color:rgba(60,20,45,.12)}
     const getLocalDateString = getCurrentDateRecife;
     
     let currentPartnerId = "", partner1Name = "", partner2Name = "";
-    let selectedMonth = new Date().getMonth(), selectedYear = new Date().getFullYear();
+    // v19: mes inicial = ciclo da fatura atual (fecha dia 2), nao mes calendario
+    const _faturaInicial = getFaturaMonthYearFromDateStr(getCurrentDateRecife()).split('-').map(Number);
+    let selectedYear = _faturaInicial[0], selectedMonth = _faturaInicial[1] - 1;
     let allExpenses = [], currentDisplayExpenses = [], categoriesBudget = {}, recurringTemplates = [], editingDocId = null;
     let savingsGoal = 500, debtors = [], messages = [], incomes = { partner1: 0, partner2: 0 }, goals = [];
     let individualGoal1 = { target: 0, current: 0 }, individualGoal2 = { target: 0, current: 0 };
@@ -1510,6 +1549,24 @@ body.light-theme .sessao-privacidade{border-top-color:rgba(60,20,45,.12)}
     
     const formatMoney = (val) => val.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
     const escapeHtml = (str) => String(str ?? '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+    // v19: erro com foco no campo
+    async function erroComFoco(id, titulo, texto) {
+        const el = document.getElementById(id);
+        if (el) el.classList.add('campo-invalido');
+        await Swal.fire(titulo, texto, 'warning');
+        if (el) { el.focus({ preventScroll: false }); el.scrollIntoView({ behavior: 'smooth', block: 'center' }); el.addEventListener('input', () => el.classList.remove('campo-invalido'), { once: true }); }
+    }
+    // v19: lazy load (PDF)
+    const _scriptsCarregados = {};
+    function carregarScript(src) {
+        if (_scriptsCarregados[src]) return _scriptsCarregados[src];
+        _scriptsCarregados[src] = new Promise((resolve, reject) => { const sc = document.createElement('script'); sc.src = src; sc.onload = resolve; sc.onerror = reject; document.head.appendChild(sc); });
+        return _scriptsCarregados[src];
+    }
+    // v19: estado vazio com acao
+    function estadoVazio(texto, rotulo, pagina) {
+        return `<div class="empty-state">${escapeHtml(texto)}${rotulo ? `<br><button type="button" class="btn btn-primary empty-action" data-go-page="${pagina}">${escapeHtml(rotulo)}</button>` : ''}</div>`;
+    }
     
     // ==================== FUNÇÃO CALCULAR TOTAL PENDENTE MÊS (CORREÇÃO v2.21) ====================
     function calcularTotalPendenteMes(ano, mes) {
@@ -1581,7 +1638,7 @@ body.light-theme .sessao-privacidade{border-top-color:rgba(60,20,45,.12)}
                 const data = doc.data();
                 html += `
                     <div class="notification-item">
-                        <div class="notification-time"><i class="fas fa-clock"></i> ${data.date} ${data.time}</div>
+                        <div class="notification-time"><i class="fas fa-clock"></i> ${escapeHtml(data.date || '')} ${escapeHtml(data.time || '')}</div>
                         <div class="notification-text">
                             <strong>${escapeHtml(data.partner)}</strong> ${escapeHtml(data.description)}
                         </div>
@@ -1666,7 +1723,7 @@ body.light-theme .sessao-privacidade{border-top-color:rgba(60,20,45,.12)}
                 <div class="limit-alert-global">
                     <div class="alert-text">
                         <i class="fas fa-exclamation-triangle"></i> 
-                        <strong>${currentPartner === 'partner1' ? partner1Name : partner2Name}</strong> atingiu o limite de gastos mensal! 
+                        <strong>${escapeHtml(currentPartner === 'partner1' ? partner1Name : partner2Name)}</strong> atingiu o limite de gastos mensal! 
                         Total: ${formatMoney(total)} / Limite: ${formatMoney(limit)}${excedidoStr}
                     </div>
                     <button id="dismiss-limit-global">OK</button>
@@ -1698,7 +1755,7 @@ body.light-theme .sessao-privacidade{border-top-color:rgba(60,20,45,.12)}
                         <div class="limit-alert-global">
                             <div class="alert-text">
                                 <i class="fas fa-exclamation-triangle"></i> 
-                                <strong>${pk === 'partner1' ? partner1Name : partner2Name}</strong> atingiu o limite de gastos mensal! 
+                                <strong>${escapeHtml(pk === 'partner1' ? partner1Name : partner2Name)}</strong> atingiu o limite de gastos mensal! 
                                 Total: ${formatMoney(total)} / Limite: ${formatMoney(limit)}${excedidoStr}
                             </div>
                             <button id="dismiss-limit-${pk}">OK</button>
@@ -1791,7 +1848,7 @@ body.light-theme .sessao-privacidade{border-top-color:rgba(60,20,45,.12)}
         const futureExpenses = allExpenses.filter(exp => exp.installmentMonths?.includes(targetMonthStr) && !exp.quitado);
         
         if (futureExpenses.length === 0) {
-            container.innerHTML = '<div class="info-message" style="text-align:center;">Nenhum gasto programado para o próximo mês.</div>';
+            container.innerHTML = estadoVazio('Nenhum gasto programado para o próximo mês.', '+ Novo gasto', 3);
             return;
         }
         
@@ -1838,11 +1895,11 @@ body.light-theme .sessao-privacidade{border-top-color:rgba(60,20,45,.12)}
             <div class="projection-row">
                 <div class="projection-card" style="flex:1; margin-right:8px;">
                     <div class="projection-header">📋 Gastos de ${escapeHtml(partner1Name)}</div>
-                    ${itemsP1.length ? `<div class="projection-list">${itemsP1.map(i => `<div class="projection-item"><span>${escapeHtml(i.desc)}${i.categoria ? ` (${i.categoria})` : ''}</span><span>${formatMoney(i.valor)}</span></div>`).join('')}</div>` : '<div class="info-message">Nenhum gasto</div>'}
+                    ${itemsP1.length ? `<div class="projection-list">${itemsP1.map(i => `<div class="projection-item"><span>${escapeHtml(i.desc)}${i.categoria ? ` (${escapeHtml(i.categoria)})` : ''}</span><span>${formatMoney(i.valor)}</span></div>`).join('')}</div>` : '<div class="info-message">Nenhum gasto</div>'}
                 </div>
                 <div class="projection-card" style="flex:1;">
                     <div class="projection-header">📋 Gastos de ${escapeHtml(partner2Name)}</div>
-                    ${itemsP2.length ? `<div class="projection-list">${itemsP2.map(i => `<div class="projection-item"><span>${escapeHtml(i.desc)}${i.categoria ? ` (${i.categoria})` : ''}</span><span>${formatMoney(i.valor)}</span></div>`).join('')}</div>` : '<div class="info-message">Nenhum gasto</div>'}
+                    ${itemsP2.length ? `<div class="projection-list">${itemsP2.map(i => `<div class="projection-item"><span>${escapeHtml(i.desc)}${i.categoria ? ` (${escapeHtml(i.categoria)})` : ''}</span><span>${formatMoney(i.valor)}</span></div>`).join('')}</div>` : '<div class="info-message">Nenhum gasto</div>'}
                 </div>
             </div>
         `;
@@ -1899,6 +1956,7 @@ body.light-theme .sessao-privacidade{border-top-color:rgba(60,20,45,.12)}
     
     // ==================== GRÁFICOS ====================
     function updateEvolutionChart(labels, dataP1, dataP2) {
+        if (typeof Chart === 'undefined') return; // defer ainda carregando
         const hash = JSON.stringify({ labels, dataP1, dataP2 });
         if (hash === lastChartData.evolutionHash) return;
         lastChartData.evolutionHash = hash;
@@ -1913,6 +1971,7 @@ body.light-theme .sessao-privacidade{border-top-color:rgba(60,20,45,.12)}
         });
     }
     function updateCategoryChart(labels, data) {
+        if (typeof Chart === 'undefined') return;
         const clean = labels.map((l, i) => ({ label: (l && l !== 'undefined') ? String(l) : 'Outros', value: Number(data[i]) || 0 })).filter(x => x.value > 0);
         labels = clean.map(x => x.label); data = clean.map(x => x.value);
         const hash = JSON.stringify({ labels, data });
@@ -1923,6 +1982,7 @@ body.light-theme .sessao-privacidade{border-top-color:rgba(60,20,45,.12)}
         categoryChart = new Chart(ctxChart, { type: 'pie', data: { labels, datasets: [{ data, backgroundColor: labels.map((_, i) => ['#e91e63','#ff6b9d','#c2185b','#f48fb1','#f06292','#ec407a','#ad1457','#f8bbd0'][i % 8]) }] } });
     }
     function updateCompareChart(partner1Value, partner2Value) {
+        if (typeof Chart === 'undefined') return;
         const hash = JSON.stringify({ partner1Value, partner2Value });
         if (hash === lastChartData.compareHash) return;
         lastChartData.compareHash = hash;
@@ -2008,7 +2068,7 @@ body.light-theme .sessao-privacidade{border-top-color:rgba(60,20,45,.12)}
     async function deleteAllPartnerExpenses(partnerKey) {
         const nome = partnerKey === 'partner1' ? partner1Name : partner2Name;
         const result = await Swal.fire({
-            title: `⚠️ Excluir todas as despesas de ${nome}?`,
+            title: `⚠️ Excluir todas as despesas de ${escapeHtml(nome)}?`,
             text: `Isso removerá permanentemente todas as despesas (normais, parceladas e recorrentes) de ${nome}, incluindo templates de recorrência. Esta ação é irreversível!`,
             icon: 'warning',
             showCancelButton: true,
@@ -2027,8 +2087,9 @@ body.light-theme .sessao-privacidade{border-top-color:rgba(60,20,45,.12)}
 
         showLoading(true);
         try {
-            const expensesSnap = await expensesRef.where('paidBy', '==', partnerKey).get();
-            const templatesSnap = await recurringRef.where('paidBy', '==', partnerKey).get();
+            // v19: inclui despesas divididas ('both') do parceiro
+            const expensesSnap = await expensesRef.where('paidBy', 'in', [partnerKey, 'both']).get();
+            const templatesSnap = await recurringRef.where('paidBy', 'in', [partnerKey, 'both']).get();
             const templateIds = templatesSnap.docs.map(doc => doc.id);
             let controlSnap = { docs: [] };
             if (templateIds.length > 0) {
@@ -2155,12 +2216,12 @@ body.light-theme .sessao-privacidade{border-top-color:rgba(60,20,45,.12)}
         const parcelas = parseInt(document.getElementById('parcelas').value);
         const parcelasPagas = parseInt(document.getElementById('parcelasPagas').value) || 0;
         const startDateStr = document.getElementById('start-date').value;
-        if (!descricao || isNaN(valorTotal) || valorTotal <= 0 || parcelas < 1 || !startDateStr) {
-            Swal.fire('Preencha todos os campos obrigatórios.');
-            return;
-        }
+        if (!descricao) { await erroComFoco('descricao', 'Falta a descrição', 'Preencha a descrição da despesa.'); return; }
+        if (isNaN(valorTotal) || valorTotal <= 0) { await erroComFoco('valor-total', 'Valor inválido', 'Digite um valor maior que zero.'); return; }
+        if (isNaN(parcelas) || parcelas < 1) { await erroComFoco('parcelas', 'Parcelas inválidas', 'O total de parcelas precisa ser pelo menos 1.'); return; }
+        if (!startDateStr) { await erroComFoco('start-date', 'Falta a data', 'Escolha a data da compra.'); return; }
         if (parcelasPagas >= parcelas) {
-            Swal.fire('Atenção', 'Parcelas pagas não pode ser maior ou igual ao total.', 'warning');
+            await erroComFoco('parcelasPagas', 'Atenção', 'Parcelas pagas não pode ser maior ou igual ao total.');
             return;
         }
         const paidBy = document.getElementById('paid-by').value;
@@ -2169,7 +2230,7 @@ body.light-theme .sessao-privacidade{border-top-color:rgba(60,20,45,.12)}
         if (splitType === 'custom-percent') {
             customPercent = parseFloat(document.getElementById('custom-split').value);
             if (isNaN(customPercent) || customPercent < 0 || customPercent > 100) {
-                Swal.fire('Percentual entre 0 e 100');
+                await erroComFoco('custom-split', 'Percentual inválido', 'Digite um percentual entre 0 e 100.');
                 return;
             }
         }
@@ -2194,6 +2255,20 @@ body.light-theme .sessao-privacidade{border-top-color:rgba(60,20,45,.12)}
         try {
         if (editingDocId) {
             await expensesRef.doc(editingDocId).update(expenseData);
+            // v19: sincroniza o template recorrente com a edicao
+            const expAntes = allExpenses.find(e => e.id === editingDocId);
+            const templateIdAntes = expAntes?.recurringTemplateId || null;
+            if (isRecurring && templateIdAntes) {
+                await recurringRef.doc(templateIdAntes).update({ ...expenseData, templateFor: editingDocId });
+            } else if (isRecurring && !templateIdAntes) {
+                const templateRef = await recurringRef.add({ ...expenseData, templateFor: editingDocId });
+                await expensesRef.doc(editingDocId).update({ recurringTemplateId: templateRef.id, recorrente: 'monthly' });
+            } else if (!isRecurring && templateIdAntes) {
+                await recurringRef.doc(templateIdAntes).delete();
+                const ctrl = await recurringControlRef.where('templateId', '==', templateIdAntes).get();
+                const batchCtrl = db.batch(); ctrl.forEach(d => batchCtrl.delete(d.ref)); await batchCtrl.commit();
+                await expensesRef.doc(editingDocId).update({ recurringTemplateId: firebase.firestore.FieldValue.delete(), recorrente: 'none' });
+            }
             await addNotification('expense_updated', `editou a despesa "${descricao}"`);
         } else {
             const newRef = await expensesRef.add(expenseData);
@@ -2402,15 +2477,15 @@ body.light-theme .sessao-privacidade{border-top-color:rgba(60,20,45,.12)}
         const container = document.getElementById('categories-list');
         if (!container) return;
         if (categoriesList.length === 0) { container.innerHTML = '<div>Nenhuma categoria cadastrada.</div>'; return; }
-        container.innerHTML = categoriesList.map(cat => `<div class="category-item"><span>${escapeHtml(cat.name)}</span><div><button class="edit-category btn-small" data-id="${cat.id}" data-name="${escapeHtml(cat.name)}">✏️</button><button class="delete-category btn-small btn-danger" data-id="${cat.id}">🗑️</button></div></div>`).join('');
-        document.querySelectorAll('.edit-category').forEach(btn => btn.addEventListener('click', async () => {
+        container.innerHTML = categoriesList.map(cat => `<div class="category-item"><span>${escapeHtml(cat.name)}</span><div><button class="edit-category btn-small" data-id="${escapeHtml(cat.id)}" data-name="${escapeHtml(cat.name)}">✏️</button><button class="delete-category btn-small btn-danger" data-id="${escapeHtml(cat.id)}">🗑️</button></div></div>`).join('');
+        container.querySelectorAll('.edit-category').forEach(btn => btn.addEventListener('click', async () => {
             const { value: newName } = await Swal.fire({ title: 'Editar categoria', input: 'text', inputValue: btn.dataset.name, showCancelButton: true });
             if (newName && newName.trim()) {
                 await categoriesRef.doc(btn.dataset.id).update({ name: newName.trim() });
                 await addNotification('category_edited', `editou a categoria "${btn.dataset.name}" para "${newName.trim()}"`);
             }
         }));
-        document.querySelectorAll('.delete-category').forEach(btn => btn.addEventListener('click', async () => {
+        container.querySelectorAll('.delete-category').forEach(btn => btn.addEventListener('click', async () => {
             if (await Swal.fire({ title: 'Confirmar', text: 'Remover esta categoria?', icon: 'warning', showCancelButton: true }).then(r=>r.isConfirmed)) {
                 await categoriesRef.doc(btn.dataset.id).delete();
                 await addNotification('category_deleted', `removeu a categoria "${btn.dataset.name}"`);
@@ -2633,8 +2708,15 @@ body.light-theme .sessao-privacidade{border-top-color:rgba(60,20,45,.12)}
     }
     
     async function createInvoiceIfNeeded(monthKey, ano, mes) {
-        const exists = await invoiceExists(monthKey);
-        if (exists) return false;
+        const existente = await invoicesRef.doc(monthKey).get();
+        if (existente.exists) {
+            // v19: fatura pendente sempre recalculada a partir das despesas
+            if (existente.data().status !== 'paid') {
+                const totalAtual = calcularTotalPendenteMes(ano, mes);
+                if (Math.abs((existente.data().total || 0) - totalAtual) > 0.004) await existente.ref.update({ total: totalAtual });
+            }
+            return false;
+        }
         
         const total = calcularTotalPendenteMes(ano, mes);
         if (total === 0) return false;
@@ -2651,9 +2733,17 @@ body.light-theme .sessao-privacidade{border-top-color:rgba(60,20,45,.12)}
         return true;
     }
     
-    async function confirmPayment(monthKey, total, ano, mes) {
+    async function confirmPayment(monthKey, totalInformado, ano, mes) {
+        // v19: total recalculado na hora; confirmar quita as despesas pendentes da fatura
+        const total = calcularTotalPendenteMes(ano, mes);
         const docRef = invoicesRef.doc(monthKey);
         const doc = await docRef.get();
+        const pendentes = allExpenses.filter(exp => exp.installmentMonths?.includes(monthKey) && !exp.quitado);
+        for (const grupo of chunkArray(pendentes, 450)) {
+            const batch = db.batch();
+            grupo.forEach(exp => batch.update(expensesRef.doc(exp.id), { quitado: true, updatedAt: firebase.firestore.FieldValue.serverTimestamp() }));
+            await batch.commit();
+        }
         if (!doc.exists) {
             await docRef.set({
                 monthKey,
@@ -2667,6 +2757,7 @@ body.light-theme .sessao-privacidade{border-top-color:rgba(60,20,45,.12)}
         } else {
             await docRef.update({
                 status: 'paid',
+                total,
                 confirmedAt: firebase.firestore.FieldValue.serverTimestamp()
             });
         }
@@ -2733,7 +2824,7 @@ body.light-theme .sessao-privacidade{border-top-color:rgba(60,20,45,.12)}
         const exists = doc.exists;
         const data = doc.data();
         const isPaid = exists && data.status === 'paid';
-        const total = exists ? data.total : calcularTotalPendenteMes(ano, mes);
+        const total = (exists && data.status === 'paid') ? data.total : calcularTotalPendenteMes(ano, mes);
         
         if (total === 0) {
             container.innerHTML = '';
@@ -2816,7 +2907,7 @@ body.light-theme .sessao-privacidade{border-top-color:rgba(60,20,45,.12)}
                     <div class="invoice-item" data-monthkey="${monthKey}" data-ano="${ano}" data-mes="${mes}" style="cursor:pointer;">
                         <div class="invoice-info">
                             <div class="invoice-month">📆 ${nomeMes}</div>
-                            <div class="invoice-total">${formatMoney(data.total)}</div>
+                            <div class="invoice-total">${formatMoney(status === 'paid' ? data.total : calcularTotalPendenteMes(ano, mes))}</div>
                             <div class="invoice-date">${status === 'paid' ? 'Pago em' : 'Gerado em'}: ${dataConfirmacao.toLocaleDateString('pt-BR', { timeZone: TIMEZONE })}</div>
                         </div>
                         <div class="invoice-status ${statusClass}">${statusText}</div>
@@ -2975,39 +3066,57 @@ body.light-theme .sessao-privacidade{border-top-color:rgba(60,20,45,.12)}
 
             if (!qtd) return;
 
-            const newParcelasPagas = (expense.parcelasPagas || 0) + qtd;
-            const newInstallmentMonths = generateInstallmentMonths(expense.startDate, expense.parcelas, newParcelasPagas);
-            // Valor puxado conta no ciclo atual: vira despesa propria na fatura corrente
-            // (dia 2 do mes da fatura atual), com mesma divisao/categoria da original.
+            // v19: transacional + qtd correta. A parcela que ja esta na fatura
+            // atual conta dentro da qtd pedida; so o excedente e puxado.
             const faturaAtual = getFaturaMonthYearFromDateStr(getCurrentDateRecife());
             const dataPuxada = `${faturaAtual}-02`;
-            const valorPuxado = (expense.valorTotal / expense.parcelas) * qtd;
-            const batchPuxar = db.batch();
-            batchPuxar.update(expensesRef.doc(expenseId), {
-                parcelasPagas: newParcelasPagas,
-                installmentMonths: newInstallmentMonths,
-                updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+            let resultadoPuxar = null;
+            await db.runTransaction(async (transaction) => {
+                const snapAtual = await transaction.get(expensesRef.doc(expenseId));
+                if (!snapAtual.exists) throw new Error('Despesa não encontrada.');
+                const expAtual = snapAtual.data();
+                if (expAtual.quitado) throw new Error('Despesa já quitada.');
+                const restantes = expAtual.parcelas - (expAtual.parcelasPagas || 0);
+                if (qtd > restantes) throw new Error(`Só restam ${restantes} parcela(s).`);
+                const jaNaAtual = (expAtual.installmentMonths || []).includes(faturaAtual) ? 1 : 0;
+                const extras = Math.max(0, qtd - jaNaAtual);
+                if (extras === 0) { resultadoPuxar = { extras: 0, newParcelasPagas: expAtual.parcelasPagas || 0, descricao: expAtual.descricao }; return; }
+                if (extras > restantes - jaNaAtual) throw new Error('Quantidade maior que as parcelas futuras.');
+                const newParcelasPagas = (expAtual.parcelasPagas || 0) + extras;
+                const newInstallmentMonths = generateInstallmentMonths(expAtual.startDate, expAtual.parcelas, newParcelasPagas);
+                const valorPuxado = (expAtual.valorTotal / expAtual.parcelas) * extras;
+                transaction.update(expensesRef.doc(expenseId), {
+                    parcelasPagas: newParcelasPagas,
+                    installmentMonths: newInstallmentMonths,
+                    updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+                });
+                transaction.set(expensesRef.doc(), {
+                    descricao: `${expAtual.descricao} (${extras} parcela(s) puxada(s))`,
+                    valorTotal: valorPuxado, parcelas: 1, parcelasPagas: 0,
+                    startDate: dataPuxada, paidBy: expAtual.paidBy, splitType: expAtual.splitType,
+                    customPercent: expAtual.customPercent ?? null, categoria: expAtual.categoria || 'Geral',
+                    observacao: expAtual.observacao || '', thirdParties: (expAtual.thirdParties || []).map(tp => ({ ...tp, valor: (tp.valor || 0) * extras })),
+                    installmentMonths: generateInstallmentMonths(dataPuxada, 1, 0),
+                    quitado: false, parcelasPuxadasDe: expenseId,
+                    createdAt: firebase.firestore.FieldValue.serverTimestamp(),
+                    updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+                });
+                resultadoPuxar = { extras, newParcelasPagas, descricao: expAtual.descricao };
             });
-            batchPuxar.set(expensesRef.doc(), {
-                descricao: `${expense.descricao} (${qtd} parcela(s) puxada(s))`,
-                valorTotal: valorPuxado, parcelas: 1, parcelasPagas: 0,
-                startDate: dataPuxada, paidBy: expense.paidBy, splitType: expense.splitType,
-                customPercent: expense.customPercent ?? null, categoria: expense.categoria || 'Geral',
-                observacao: expense.observacao || '', thirdParties: (expense.thirdParties || []).map(tp => ({ ...tp, valor: (tp.valor || 0) * qtd })),
-                installmentMonths: generateInstallmentMonths(dataPuxada, 1, 0),
-                quitado: false, parcelasPuxadasDe: expenseId,
-                createdAt: firebase.firestore.FieldValue.serverTimestamp(),
-                updatedAt: firebase.firestore.FieldValue.serverTimestamp()
-            });
-            await batchPuxar.commit();
-
-            await addNotification('parcelas_puxadas', `puxou ${qtd} parcela(s) de "${expense.descricao}" para a fatura atual (total parcelas pagas: ${newParcelasPagas})`);
-            Swal.fire('Sucesso!', `${qtd} parcela(s) puxada(s) para a fatura atual.`, 'success');
+            if (!resultadoPuxar || resultadoPuxar.extras === 0) {
+                Swal.fire('Informação', 'Essa parcela já está na fatura atual; nada foi puxado.', 'info');
+                return;
+            }
+            const qtdPuxada = resultadoPuxar.extras;
+            const newParcelasPagas = resultadoPuxar.newParcelasPagas;
+            expense.descricao = resultadoPuxar.descricao;
+            await addNotification('parcelas_puxadas', `puxou ${qtdPuxada} parcela(s) de "${expense.descricao}" para a fatura atual (total parcelas pagas: ${newParcelasPagas})`);
+            Swal.fire('Sucesso!', `${qtdPuxada} parcela(s) puxada(s) para a fatura atual.`, 'success');
             debouncedUpdateDashboard();
 
         } catch (error) {
             console.error(error);
-            Swal.fire('Erro', 'Não foi possível puxar as parcelas.', 'error');
+            Swal.fire('Erro', error?.message || 'Não foi possível puxar as parcelas.', 'error');
         }
     }
 
@@ -3139,15 +3248,15 @@ body.light-theme .sessao-privacidade{border-top-color:rgba(60,20,45,.12)}
                         <strong>${escapeHtml(exp.descricao)}</strong>
                         ${exp.recorrente ? `<span style="background:var(--primary-color); color:white; font-size:0.65rem; border-radius:20px; padding:2px 8px; margin-left:6px;">🔄 Recorrente</span>` : ''}
                         ${exp.observacao ? `<br><span style="font-size:0.7rem; opacity:0.8;">📝 ${escapeHtml(exp.observacao)}</span>` : ''}
-                        <br><span class="expense-date">${exp.data ? exp.data.toLocaleDateString('pt-BR', { timeZone: TIMEZONE }) : 'Data?'} - ${exp.categoria || ''}</span>
+                        <br><span class="expense-date">${exp.data ? exp.data.toLocaleDateString('pt-BR', { timeZone: TIMEZONE }) : 'Data?'} - ${escapeHtml(exp.categoria || '')}</span>
                         ${isParcelado ? `<br><span style="font-size:0.65rem; opacity:0.7;">📦 ${exp.parcelas}x - ${parcelasRestantes} parcela(s) restante(s)</span>` : ''}
                     </div>
                     <div>
                         <span class="detail-highlight">${formatMoney(exp.valor)}</span>
                         <div style="display: flex; gap: 6px; margin-top: 6px; flex-wrap: wrap;">
-                            ${isParcelado ? `<button class="btn-small btn-secondary puxar-parcelas" data-id="${exp.id}" title="Puxar parcelas restantes"><i class="fas fa-forward"></i> Puxar</button>` : ''}
-                            <button class="btn-small btn-quitar" data-id="${exp.id}" title="Quitar"><i class="fas fa-check-circle"></i> Quitar</button>
-                            <button class="btn-small delete-partner-expense" data-id="${exp.id}" title="Excluir"><i class="fas fa-trash"></i></button>
+                            ${isParcelado ? `<button class="btn-small btn-secondary puxar-parcelas" data-id="${escapeHtml(exp.id)}" title="Puxar parcelas restantes"><i class="fas fa-forward"></i> Puxar</button>` : ''}
+                            <button class="btn-small btn-quitar" data-id="${escapeHtml(exp.id)}" title="Quitar"><i class="fas fa-check-circle"></i> Quitar</button>
+                            <button class="btn-small delete-partner-expense" data-id="${escapeHtml(exp.id)}" title="Excluir" aria-label="Excluir despesa"><i class="fas fa-trash"></i></button>
                         </div>
                     </div>
                 </div>
@@ -3156,28 +3265,28 @@ body.light-theme .sessao-privacidade{border-top-color:rgba(60,20,45,.12)}
     
         let htmlNormais = '';
         if (normais.length === 0) {
-            htmlNormais = '<div style="text-align:center; padding:8px;">Nenhum gasto normal pendente.</div>';
+            htmlNormais = estadoVazio('Nenhum gasto normal pendente neste ciclo.', '+ Novo gasto', 3);
         } else {
             htmlNormais = normais.map(exp => renderItem(exp)).join('');
         }
     
         let htmlRecorrentes = '';
         if (recorrentes.length === 0) {
-            htmlRecorrentes = '<div style="text-align:center; padding:8px;">Nenhum gasto recorrente pendente.</div>';
+            htmlRecorrentes = estadoVazio('Nenhum gasto recorrente pendente neste ciclo.', '+ Novo gasto', 3);
         } else {
             htmlRecorrentes = recorrentes.map(exp => renderItem(exp)).join('');
         }
     
         let htmlPaid = '';
         if (paid.length === 0) {
-            htmlPaid = '<div style="text-align:center; padding:8px;">Nenhum gasto quitado neste mês.</div>';
+            htmlPaid = estadoVazio('Nenhum gasto quitado neste ciclo ainda.', null, 0);
         } else {
             htmlPaid = paid.map(exp => `
                 <div class="paid-item">
                     <div>
                         <strong>${escapeHtml(exp.descricao)}</strong>
                         ${exp.observacao ? `<br><span style="font-size:0.7rem;">📝 ${escapeHtml(exp.observacao)}</span>` : ''}
-                        <br><span class="expense-date">${exp.data ? exp.data.toLocaleDateString('pt-BR', { timeZone: TIMEZONE }) : 'Data?'} - ${exp.categoria || ''}</span>
+                        <br><span class="expense-date">${exp.data ? exp.data.toLocaleDateString('pt-BR', { timeZone: TIMEZONE }) : 'Data?'} - ${escapeHtml(exp.categoria || '')}</span>
                     </div>
                     <div>${formatMoney(exp.valor)}</div>
                 </div>
@@ -3201,15 +3310,15 @@ body.light-theme .sessao-privacidade{border-top-color:rgba(60,20,45,.12)}
             </div>
         `;
     
-        document.querySelectorAll('.btn-quitar').forEach(btn => btn.addEventListener('click', async (e) => {
+        container.querySelectorAll('.btn-quitar').forEach(btn => btn.addEventListener('click', async (e) => {
             e.stopPropagation();
             await quitarDespesa(btn.dataset.id);
         }));
-        document.querySelectorAll('.delete-partner-expense').forEach(btn => btn.addEventListener('click', async (e) => {
+        container.querySelectorAll('.delete-partner-expense').forEach(btn => btn.addEventListener('click', async (e) => {
             e.stopPropagation();
             await deleteExpenseById(btn.dataset.id);
         }));
-        document.querySelectorAll('.puxar-parcelas').forEach(btn => {
+        container.querySelectorAll('.puxar-parcelas').forEach(btn => {
             btn.addEventListener('click', async (e) => {
                 e.stopPropagation();
                 await puxarParcelas(btn.dataset.id);
@@ -3266,15 +3375,15 @@ body.light-theme .sessao-privacidade{border-top-color:rgba(60,20,45,.12)}
                     const dateFormatted = debt.data ? parseLocalDateToDate(debt.data).toLocaleDateString('pt-BR', { timeZone: TIMEZONE }) : 'Data não informada';
                     const obsHtml = debt.observacao ? `<br><span style="font-size:0.7rem; opacity:0.8;">📝 ${escapeHtml(debt.observacao)}</span>` : '';
                     html += `
-                        <div class="debtor-entry" data-id="${debt.id}">
+                        <div class="debtor-entry" data-id="${escapeHtml(debt.id)}">
                             <div class="debtor-entry-info">
                                 <span class="debtor-entry-date"><i class="fas fa-calendar-alt"></i> ${dateFormatted}</span>
                                 <span class="debtor-entry-value">${formatMoney(debt.valor)}</span>
                                 ${obsHtml}
                             </div>
                             <div class="debtor-entry-buttons">
-                                <button class="btn-small btn-quitar-debtor" data-id="${debt.id}" data-name="${escapeHtml(name)}" data-val="${debt.valor}" title="Receber este valor"><i class="fas fa-hand-holding-usd"></i> Receber</button>
-                                <button class="btn-small btn-danger delete-debtor-entry" data-id="${debt.id}" data-name="${escapeHtml(name)}" title="Excluir esta dívida"><i class="fas fa-trash-alt"></i></button>
+                                <button class="btn-small btn-quitar-debtor" data-id="${escapeHtml(debt.id)}" data-name="${escapeHtml(name)}" data-val="${debt.valor}" title="Receber este valor"><i class="fas fa-hand-holding-usd"></i> Receber</button>
+                                <button class="btn-small btn-danger delete-debtor-entry" data-id="${escapeHtml(debt.id)}" data-name="${escapeHtml(name)}" title="Excluir esta dívida"><i class="fas fa-trash-alt"></i></button>
                             </div>
                         </div>
                     `;
@@ -3311,7 +3420,7 @@ body.light-theme .sessao-privacidade{border-top-color:rgba(60,20,45,.12)}
                             <span style="font-size:0.65rem; opacity:0.6;">✅ Quitada em: ${quitadoEm}</span>
                         </div>
                         <div>
-                            <button class="btn-small btn-danger delete-debtor-entry" data-id="${debt.id}" data-name="${escapeHtml(debt.nome)}" title="Remover do histórico" style="background: #c62828;"><i class="fas fa-trash-alt"></i></button>
+                            <button class="btn-small btn-danger delete-debtor-entry" data-id="${escapeHtml(debt.id)}" data-name="${escapeHtml(debt.nome)}" title="Remover do histórico" style="background: #c62828;"><i class="fas fa-trash-alt"></i></button>
                         </div>
                     </div>
                 `;
@@ -3324,20 +3433,20 @@ body.light-theme .sessao-privacidade{border-top-color:rgba(60,20,45,.12)}
                 <h4 style="margin:0 0 12px 0; color: var(--primary-color);"><i class="fas fa-plus-circle"></i> Adicionar nova dívida</h4>
                 <div class="debtor-form-group">
                     <div style="flex:2;">
-                        <label>Nome do devedor</label>
+                        <label for="new-debtor-name">Nome do devedor</label>
                         <input type="text" id="new-debtor-name" placeholder="Ex: João" list="debtor-names-list">
                         <datalist id="debtor-names-list"></datalist>
                     </div>
                     <div style="flex:1;">
-                        <label>Valor (R$)</label>
-                        <input type="text" id="new-debtor-value" placeholder="0,00" step="0.01">
+                        <label for="new-debtor-value">Valor (R$)</label>
+                        <input type="text" id="new-debtor-value" inputmode="decimal" placeholder="0,00" step="0.01">
                     </div>
                     <div style="flex:1;">
-                        <label>Data</label>
+                        <label for="new-debtor-date">Data</label>
                         <input type="date" id="new-debtor-date">
                     </div>
                     <div style="flex:2;">
-                        <label>Observação (opcional)</label>
+                        <label for="new-debtor-obs">Observação (opcional)</label>
                         <input type="text" id="new-debtor-obs" placeholder="Motivo da dívida">
                     </div>
                     <div style="flex:0 0 auto;">
@@ -3349,7 +3458,7 @@ body.light-theme .sessao-privacidade{border-top-color:rgba(60,20,45,.12)}
     
         container.innerHTML = html;
     
-        document.querySelectorAll('.btn-quitar-debtor').forEach(btn => {
+        container.querySelectorAll('.btn-quitar-debtor').forEach(btn => {
             btn.addEventListener('click', async (e) => {
                 e.stopPropagation();
                 const id = btn.dataset.id;
@@ -3376,7 +3485,7 @@ body.light-theme .sessao-privacidade{border-top-color:rgba(60,20,45,.12)}
                 }
             });
         });
-        document.querySelectorAll('.delete-debtor-entry').forEach(btn => {
+        container.querySelectorAll('.delete-debtor-entry').forEach(btn => {
             btn.addEventListener('click', async (e) => {
                 e.stopPropagation();
                 const id = btn.dataset.id;
@@ -3401,12 +3510,12 @@ body.light-theme .sessao-privacidade{border-top-color:rgba(60,20,45,.12)}
                 }
             });
         });
-        document.querySelectorAll('.add-debt-to-group').forEach(btn => {
+        container.querySelectorAll('.add-debt-to-group').forEach(btn => {
             btn.addEventListener('click', async (e) => {
                 e.stopPropagation();
                 const debtorName = btn.dataset.name;
                 const { value: form } = await Swal.fire({
-                    title: `Nova dívida para ${debtorName}`,
+                    title: `Nova dívida para ${escapeHtml(debtorName)}`,
                     html: `
                         <input id="swal-value" type="text" placeholder="Valor (R$)" class="swal2-input" required>
                         <input id="swal-date" type="date" value="${getCurrentDateRecife()}" class="swal2-input" required>
@@ -3468,10 +3577,8 @@ body.light-theme .sessao-privacidade{border-top-color:rgba(60,20,45,.12)}
         const valor = parseMoneyString(document.getElementById('new-debtor-value').value);
         let data = document.getElementById('new-debtor-date').value;
         const observacao = document.getElementById('new-debtor-obs').value.trim();
-        if (!nome || isNaN(valor) || valor <= 0) {
-            Swal.fire('Erro', 'Preencha nome e valor válido.', 'error');
-            return;
-        }
+        if (!nome) { await erroComFoco('new-debtor-name', 'Falta o nome', 'Digite o nome do devedor.'); return; }
+        if (isNaN(valor) || valor <= 0) { await erroComFoco('new-debtor-value', 'Valor inválido', 'Digite um valor maior que zero.'); return; }
         if (!data) data = getCurrentDateRecife();
         try {
             await debtorsRef.add({
@@ -3540,9 +3647,9 @@ body.light-theme .sessao-privacidade{border-top-color:rgba(60,20,45,.12)}
         const container = document.getElementById('third-parties-list');
         if (!container) return;
         if (thirdParties.length === 0) { container.innerHTML = '<div style="text-align:center; padding:8px;">Nenhum terceiro adicionado</div>'; return; }
-        container.innerHTML = thirdParties.map((tp, idx) => `<div class="third-party-item"><div><strong>${escapeHtml(tp.nome)}</strong><button type="button" class="btn-small remove-third-party" data-idx="${idx}" style="float:right;">🗑️</button></div><div><input type="text" class="third-party-value" data-idx="${idx}" value="${formatMoneyInput(tp.valor)}" step="0.01" style="width:100%; margin-top:4px;"></div></div>`).join('');
-        document.querySelectorAll('.remove-third-party').forEach(btn => btn.addEventListener('click', () => { thirdParties.splice(parseInt(btn.dataset.idx), 1); renderThirdParties(); updatePreviewDivision(); }));
-        document.querySelectorAll('.third-party-value').forEach(input => {
+        container.innerHTML = thirdParties.map((tp, idx) => `<div class="third-party-item"><div><strong>${escapeHtml(tp.nome)}</strong><button type="button" class="btn-small remove-third-party" data-idx="${idx}" style="float:right;">🗑️</button></div><div><input type="text" class="third-party-value" inputmode="decimal" data-idx="${idx}" value="${formatMoneyInput(tp.valor)}" step="0.01" style="width:100%; margin-top:4px;"></div></div>`).join('');
+        container.querySelectorAll('.remove-third-party').forEach(btn => btn.addEventListener('click', () => { thirdParties.splice(parseInt(btn.dataset.idx), 1); renderThirdParties(); updatePreviewDivision(); }));
+        container.querySelectorAll('.third-party-value').forEach(input => {
             applyCurrencyMask(input);
             input.addEventListener('change', () => { thirdParties[parseInt(input.dataset.idx)].valor = parseMoneyString(input.value); updatePreviewDivision(); });
         });
@@ -3729,7 +3836,7 @@ body.light-theme .sessao-privacidade{border-top-color:rgba(60,20,45,.12)}
         }
         const sortSelect = document.getElementById('sort-order');
         items = sortHistoryItems(items, sortSelect ? sortSelect.value : 'date_desc');
-        if (items.length === 0) { tbody.innerHTML = '<tr><td colspan="7" style="text-align:center">Nenhuma despesa<\/td><\/tr>'; return; }
+        if (items.length === 0) { tbody.innerHTML = `<tr><td colspan="7">${estadoVazio('Nenhuma despesa encontrada neste ciclo.', '+ Novo gasto', 3)}<\/td><\/tr>`; return; }
         tbody.innerHTML = items.map(exp => {
             const parcelaValor = exp.valorTotal / exp.parcelas;
             const primeiraParcela = getFirstInstallmentDate(exp);
@@ -3738,23 +3845,23 @@ body.light-theme .sessao-privacidade{border-top-color:rgba(60,20,45,.12)}
             const statusText = exp.quitado ? '✅ Quitado' : '⏳ Pendente';
             const statusColor = exp.quitado ? 'status-paid' : 'status-pending';
             const detailsHtml = `<div class="expense-details"><div class="expense-details-row"><i class="fas fa-money-bill-wave"></i><span>Total: <span class="detail-highlight">${formatMoney(exp.valorTotal)}</span></span><span class="installment-info">| ${exp.parcelas}x de ${formatMoney(parcelaValor)}</span></div><div class="expense-details-row"><i class="fas fa-calendar-alt"></i><span>Compra: <span class="detail-value">${dataCompra.toLocaleDateString('pt-BR', { timeZone: TIMEZONE })}</span></span><span>| 1ª parcela: <span class="detail-value">${primeiraParcela.toLocaleDateString('pt-BR', { timeZone: TIMEZONE })}</span></span></div><div class="expense-details-row"><i class="fas fa-tag"></i><span>Categoria: <span class="detail-value">${escapeHtml(exp.categoria || 'Geral')}</span></span>${exp.observacao ? `<span><i class="fas fa-comment"></i> ${escapeHtml(exp.observacao)}</span>` : ''}</div></div>`;
-            return `<tr data-id="${exp.id}"><td class="checkbox-col" data-label=""><input type="checkbox" class="expense-checkbox" data-id="${exp.id}" ${selectedExpenses.has(exp.id) ? 'checked' : ''} style="width:18px;height:18px;"><\/td>
+            return `<tr data-id="${escapeHtml(exp.id)}"><td class="checkbox-col" data-label=""><input type="checkbox" class="expense-checkbox" data-id="${escapeHtml(exp.id)}" ${selectedExpenses.has(exp.id) ? 'checked' : ''} aria-label="Selecionar despesa"><\/td>
                     <td data-label="Descrição / Detalhes"><strong>${escapeHtml(exp.descricao)}</strong>${detailsHtml}<\/td>
                     <td data-label="Valor parcela atual"><span class="detail-highlight">${formatMoney(exp.valorMes)}<\/span><\/td>
                     <td data-label="Data parcela"><span class="detail-value">${exp.dueDate.toLocaleDateString('pt-BR', { timeZone: TIMEZONE })}<\/span><\/td>
                     <td data-label="Pagador"><i class="fas fa-user"><\/i> ${escapeHtml(payerText)}<\/td>
                     <td data-label="Status"><span class="final-installment-status ${statusColor}" style="display:inline-block;">${statusText}<\/span><\/td>
                     <td data-label="Ações" class="action-buttons">
-                        ${!exp.quitado ? `<button class="btn-small btn-quitar" data-id="${exp.id}" title="Quitar"><i class="fas fa-check-circle"><\/i><\/button>` : ''}
-                        <button class="edit-expense btn-small" data-id="${exp.id}" title="Editar"><i class="fas fa-edit"><\/i><\/button>
-                        <button class="delete-expense btn-small btn-danger" data-id="${exp.id}" title="Excluir"><i class="fas fa-trash-alt"><\/i><\/button>
+                        ${!exp.quitado ? `<button class="btn-small btn-quitar" data-id="${escapeHtml(exp.id)}" title="Quitar" aria-label="Quitar despesa"><i class="fas fa-check-circle"><\/i><\/button>` : ''}
+                        <button class="edit-expense btn-small" data-id="${escapeHtml(exp.id)}" title="Editar" aria-label="Editar despesa"><i class="fas fa-edit"><\/i><\/button>
+                        <button class="delete-expense btn-small btn-danger" data-id="${escapeHtml(exp.id)}" title="Excluir" aria-label="Excluir despesa"><i class="fas fa-trash-alt"><\/i><\/button>
                     <\/td>
                    <\/tr>`;
         }).join('');
-        document.querySelectorAll('.expense-checkbox').forEach(cb => cb.addEventListener('change', (e) => { if(e.target.checked) selectedExpenses.add(e.target.dataset.id); else selectedExpenses.delete(e.target.dataset.id); updateSelectionBar(); updateHeaderCheckbox(); }));
-        document.querySelectorAll('.btn-quitar').forEach(btn => btn.addEventListener('click', async (e) => { e.stopPropagation(); await quitarDespesa(btn.dataset.id); }));
-        document.querySelectorAll('.edit-expense').forEach(btn => btn.addEventListener('click', () => startEditExpense(btn.dataset.id)));
-        document.querySelectorAll('.delete-expense').forEach(btn => btn.addEventListener('click', async () => await deleteExpenseById(btn.dataset.id)));
+        tbody.querySelectorAll('.expense-checkbox').forEach(cb => cb.addEventListener('change', (e) => { if(e.target.checked) selectedExpenses.add(e.target.dataset.id); else selectedExpenses.delete(e.target.dataset.id); updateSelectionBar(); updateHeaderCheckbox(); }));
+        tbody.querySelectorAll('.btn-quitar').forEach(btn => btn.addEventListener('click', async (e) => { e.stopPropagation(); await quitarDespesa(btn.dataset.id); }));
+        tbody.querySelectorAll('.edit-expense').forEach(btn => btn.addEventListener('click', () => startEditExpense(btn.dataset.id)));
+        tbody.querySelectorAll('.delete-expense').forEach(btn => btn.addEventListener('click', async () => await deleteExpenseById(btn.dataset.id)));
         updateSelectionBar(); updateHeaderCheckbox();
     }
     function updateSelectionBar() {
@@ -3828,7 +3935,7 @@ body.light-theme .sessao-privacidade{border-top-color:rgba(60,20,45,.12)}
         }
         document.getElementById('add-expense-btn').textContent = '✏️ Atualizar';
         document.getElementById('cancel-edit-btn').style.display = 'inline-block';
-        goToPage(3);
+        goToPage(3, { top: true });
         updatePreviewDivision();
     }
     async function changeMonth(delta) {
@@ -3895,15 +4002,15 @@ body.light-theme .sessao-privacidade{border-top-color:rgba(60,20,45,.12)}
             const percent = (goal.current / goal.target) * 100;
             const remaining = goal.target - goal.current;
             const deadlineText = goal.deadline ? `📅 Prazo: ${parseLocalDateToDate(goal.deadline).toLocaleDateString('pt-BR', { timeZone: TIMEZONE })}` : '';
-            return `<div class="goal-item"><div><strong>🎯 ${escapeHtml(goal.name)}</strong> <button class="edit-goal-settings btn-small" data-id="${goal.id}">✏️</button> <button class="delete-goal-settings btn-small btn-danger" data-id="${goal.id}">🗑️</button></div><div class="progress-bar"><div class="progress-fill" style="width:${Math.min(percent,100)}%"></div></div><div>${formatMoney(goal.current)} / ${formatMoney(goal.target)}</div><div>${deadlineText} ${remaining>0?`🔹 Faltam ${formatMoney(remaining)}`:'✅ Meta atingida!'}</div></div>`;
+            return `<div class="goal-item"><div><strong>🎯 ${escapeHtml(goal.name)}</strong> <button class="edit-goal-settings btn-small" data-id="${escapeHtml(goal.id)}">✏️</button> <button class="delete-goal-settings btn-small btn-danger" data-id="${escapeHtml(goal.id)}">🗑️</button></div><div class="progress-bar"><div class="progress-fill" style="width:${Math.min(percent,100)}%"></div></div><div>${formatMoney(goal.current)} / ${formatMoney(goal.target)}</div><div>${deadlineText} ${remaining>0?`🔹 Faltam ${formatMoney(remaining)}`:'✅ Meta atingida!'}</div></div>`;
         }).join('');
         
-        document.querySelectorAll('.edit-goal-settings').forEach(btn => {
+        container.querySelectorAll('.edit-goal-settings').forEach(btn => {
             btn.addEventListener('click', async () => {
                 const goal = goals.find(g=>g.id===btn.dataset.id);
                 const { value: form } = await Swal.fire({
                     title: 'Editar meta',
-                    html: `<input id="goal-current-settings" type="text" value="${formatMoneyInput(goal.current)}" class="swal2-input"><input id="goal-deadline-settings" type="date" value="${goal.deadline||''}" class="swal2-input">`,
+                    html: `<input id="goal-current-settings" type="text" value="${formatMoneyInput(goal.current)}" class="swal2-input"><input id="goal-deadline-settings" type="date" value="${escapeHtml(goal.deadline||'')}" class="swal2-input">`,
                     didOpen: () => applyCurrencyMask(document.getElementById('goal-current-settings')),
                     preConfirm: () => ({
                         current: parseMoneyString(document.getElementById('goal-current-settings').value),
@@ -3919,7 +4026,7 @@ body.light-theme .sessao-privacidade{border-top-color:rgba(60,20,45,.12)}
             });
         });
         
-        document.querySelectorAll('.delete-goal-settings').forEach(btn => {
+        container.querySelectorAll('.delete-goal-settings').forEach(btn => {
             btn.addEventListener('click', async () => {
                 if (await Swal.fire({title:'Confirmar',text:'Excluir meta?',icon:'warning',showCancelButton:true}).then(r=>r.isConfirmed)) {
                     const goal = goals.find(g=>g.id===btn.dataset.id);
@@ -3938,7 +4045,7 @@ body.light-theme .sessao-privacidade{border-top-color:rgba(60,20,45,.12)}
         if (!container) return;
         
         if (goals.length === 0) {
-            container.innerHTML = '<div class="info-message" style="text-align:center;">Nenhuma meta cadastrada. Crie uma em <strong>Configurações</strong>.</div>';
+            container.innerHTML = estadoVazio('Nenhuma meta cadastrada ainda.', 'Criar meta', -1);
             return;
         }
         
@@ -4064,7 +4171,7 @@ body.light-theme .sessao-privacidade{border-top-color:rgba(60,20,45,.12)}
         const container = document.getElementById('messages-container');
         if (!container) return;
         if (messages.length === 0) {
-            container.innerHTML = '<div style="text-align:center; padding:16px;">💬 Nenhuma mensagem ainda.</div>';
+            container.innerHTML = estadoVazio('Nenhuma mensagem ainda. Escreva a primeira abaixo.', null, 0);
             return;
         }
         const currentName = currentPartnerId === 'partner1' ? partner1Name : partner2Name;
@@ -4076,12 +4183,12 @@ body.light-theme .sessao-privacidade{border-top-color:rgba(60,20,45,.12)}
             return `<div class="message-item" style="border-left-color: ${isOwn ? 'var(--primary-color)' : '#4caf50'};">
                         <div><strong>${escapeHtml(msg.author)}</strong> <small style="opacity:0.7;">${timeStr}</small></div>
                         <div style="margin-top:4px;">${escapeHtml(msg.content)}</div>
-                        ${isOwn ? `<div style="margin-top:6px;"><button class="btn-small delete-message" data-id="${msg.id}">🗑️</button></div>` : ''}
+                        ${isOwn ? `<div style="margin-top:6px;"><button class="btn-small delete-message" data-id="${escapeHtml(msg.id)}">🗑️</button></div>` : ''}
                     </div>`;
         }).join('');
         container.scrollTop = 0;
         
-        document.querySelectorAll('.delete-message').forEach(btn => {
+        container.querySelectorAll('.delete-message').forEach(btn => {
             btn.addEventListener('click', async () => {
                 if (await Swal.fire({ title: 'Confirmar', text: 'Excluir esta mensagem?', icon: 'warning', showCancelButton: true }).then(r => r.isConfirmed)) {
                     await messagesRef.doc(btn.dataset.id).delete();
@@ -4192,13 +4299,23 @@ body.light-theme .sessao-privacidade{border-top-color:rgba(60,20,45,.12)}
         return msg;
     }
     function showConciergeMessage(msg, dur=8000) { const b = document.getElementById('conciergeBubble'); if(!b) return; document.getElementById('conciergeMessage').innerText = msg; b.style.display='block'; if(conciergeTimeout) clearTimeout(conciergeTimeout); conciergeTimeout = setTimeout(()=>b.style.display='none', dur); }
+    let paginaAtual = 0;
+    function atualizarFab(page) {
+        const fab = document.getElementById('fab-novo-gasto');
+        const app = document.getElementById('app-container');
+        if (!fab || !app) return;
+        const aberto = getComputedStyle(app).display !== 'none';
+        fab.style.display = (aberto && page !== 3 && !puckChatOpen) ? 'inline-flex' : 'none';
+    }
     function updateConciergeForPage(page) {
+        paginaAtual = page;
         // Some na pagina Nova (3) para nao cobrir o botao Salvar
         const cont = document.getElementById('conciergeContainer');
         if (cont) cont.style.display = page === 3 ? 'none' : 'flex';
         const chatBtn = document.getElementById('puckChatBtn');
         if (chatBtn) chatBtn.style.display = page === 3 ? 'none' : 'flex';
         if (page === 3 && puckChatOpen) togglePuckChat(false);
+        atualizarFab(page);
         if (page !== 3) showConciergeMessage(getConciergeMessage(page), 6000);
     }
     function refreshConciergeAlert() {
@@ -4232,7 +4349,11 @@ body.light-theme .sessao-privacidade{border-top-color:rgba(60,20,45,.12)}
             const st = getCycleStats();
             const eu = currentPartnerId === 'partner2' ? st.partner2 : st.partner1;
             if (eu.limite <= 0 || eu.pct === null) return;
-            const cruzados = [80, 90, 100].filter(m => eu.pct >= m);
+            const cicloAtual = getFaturaMonthYearFromDateStr(getCurrentDateRecife());
+            const dedupKey = 'puck_limites_avisados_v1';
+            let jaAvisados = [];
+            try { jaAvisados = JSON.parse(localStorage.getItem(dedupKey) || '[]'); } catch (e) { jaAvisados = []; }
+            const cruzados = [80, 90, 100].filter(m => eu.pct >= m && !jaAvisados.includes(`${currentPartnerId}|${cicloAtual}|${m}|${eu.limite}`));
             if (!cruzados.length) return;
             // Payload posicional [codigo, titulo, texto] (blocos Kodular: select list item)
             const payload = cruzados.map(m => [
@@ -4243,6 +4364,8 @@ body.light-theme .sessao-privacidade{border-top-color:rgba(60,20,45,.12)}
                     : `${eu.nome}, você já usou ${m}% do limite do ciclo: ${formatMoney(eu.total)} de ${formatMoney(eu.limite)}. Restam ${formatMoney(Math.max(0, eu.restante))}.`
             ]);
             ponte.setWebViewString('LIMITES::' + JSON.stringify(payload));
+            cruzados.forEach(m => jaAvisados.push(`${currentPartnerId}|${cicloAtual}|${m}|${eu.limite}`));
+            localStorage.setItem(dedupKey, JSON.stringify(jaAvisados.slice(-60)));
         } catch (e) { console.warn('Ponte LIMITES falhou:', e); }
     }
 
@@ -4264,19 +4387,22 @@ body.light-theme .sessao-privacidade{border-top-color:rgba(60,20,45,.12)}
     function handleNotificationsBridge(snapshot) {
         try {
             if (!currentPartnerId) return; // sem identidade: nao marca nada como visto
-            const baselineKey = 'puck_mudancas_baseline_v2';
-            const avisadasKey = 'puck_mudancas_avisadas_v2';
+            // v19: baseline e avisadas POR PARCEIRO neste aparelho
+            const baselineKey = 'puck_mudancas_baseline_v2_' + currentPartnerId;
+            const avisadasKey = 'puck_mudancas_avisadas_v2_' + currentPartnerId;
             let baseline = parseInt(localStorage.getItem(baselineKey) || '0', 10);
             if (!baseline) {
-                baseline = Date.now();
+                baseline = parseInt(localStorage.getItem('puck_mudancas_baseline_v2') || '0', 10) || Date.now();
                 localStorage.setItem(baselineKey, String(baseline));
             }
             let avisadas = [];
-            try { avisadas = JSON.parse(localStorage.getItem(avisadasKey) || '[]'); } catch (e) { avisadas = []; }
+            try { avisadas = JSON.parse(localStorage.getItem(avisadasKey) || localStorage.getItem('puck_mudancas_avisadas_v2') || '[]'); } catch (e) { avisadas = []; }
             const vistas = new Set(avisadas);
             const ponte = window.Kodular || window.AppInventor;
+            const temPonte = !!(ponte && typeof ponte.setWebViewString === 'function');
             const meuNome = currentPartnerId === 'partner2' ? partner2Name : partner1Name;
             const payload = [];
+            const idsParaMarcar = [];
             snapshot.docChanges().forEach(change => {
                 if (change.type !== 'added') return;
                 const id = change.doc.id;
@@ -4284,15 +4410,20 @@ body.light-theme .sessao-privacidade{border-top-color:rgba(60,20,45,.12)}
                 const d = change.doc.data() || {};
                 const ts = d.timestamp && typeof d.timestamp.toMillis === 'function' ? d.timestamp.toMillis() : null;
                 if (ts === null || ts <= baseline) return; // historico: nunca notifica
-                vistas.add(id); // marca antes de enviar: uma vez por aparelho
                 const doOutro = d.autor ? d.autor !== currentPartnerId : (d.partner && d.partner !== meuNome);
-                if (!doOutro) return;
+                if (!doOutro) { idsParaMarcar.push(id); return; }
+                if (!temPonte) return; // v19: sem ponte nao marca; tenta de novo com ponte
                 let h = 0; for (let i = 0; i < id.length; i++) h = ((h << 5) - h + id.charCodeAt(i)) | 0;
                 payload.push([800000 + (Math.abs(h) % 99999), 'Cash Casal', `${d.partner || 'Seu parceiro'} ${d.description || 'fez uma alteração no app'}`]);
+                idsParaMarcar.push(id);
             });
-            localStorage.setItem(avisadasKey, JSON.stringify(Array.from(vistas).slice(-2000)));
-            if (payload.length && ponte && typeof ponte.setWebViewString === 'function') {
+            if (payload.length && temPonte) {
                 ponte.setWebViewString('MUDANCAS::' + JSON.stringify(payload));
+            }
+            // v19: so marca como avisada DEPOIS do envio pela ponte
+            if (idsParaMarcar.length && (temPonte || !payload.length)) {
+                idsParaMarcar.forEach(id => vistas.add(id));
+                localStorage.setItem(avisadasKey, JSON.stringify(Array.from(vistas).slice(-2000)));
             }
         } catch (e) { console.warn('Ponte MUDANCAS falhou:', e); }
     }
@@ -4333,6 +4464,7 @@ body.light-theme .sessao-privacidade{border-top-color:rgba(60,20,45,.12)}
         puckChatOpen = typeof open === 'boolean' ? open : !puckChatOpen;
         const panel = document.getElementById('puckChatPanel');
         if (panel) panel.style.display = puckChatOpen ? 'flex' : 'none';
+        atualizarFab(paginaAtual);
         if (puckChatOpen) { renderPuckChat(); markPuckChatRead(); document.getElementById('puckChatInput')?.focus(); }
         else renderPuckChat();
     }
@@ -4445,6 +4577,8 @@ body.light-theme .sessao-privacidade{border-top-color:rgba(60,20,45,.12)}
         });
 
         try {
+            await carregarScript('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js');
+            await carregarScript('https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js');
             const targetMonth = `${selectedYear}-${String(selectedMonth + 1).padStart(2, '0')}`;
             const monthExpenses = allExpenses.filter(exp => exp.installmentMonths?.includes(targetMonth) && !exp.quitado);
 
@@ -4477,7 +4611,7 @@ body.light-theme .sessao-privacidade{border-top-color:rgba(60,20,45,.12)}
                                 const due = getInstallmentDateForMonth(exp, targetMonth);
                                 if (!due) return '';
                                 const { partner1, partner2 } = calculateMonthlyShare(exp);
-                                return `<tr><td style="border:1px solid #ddd; padding:8px;">${exp.descricao}<\/td><td style="border:1px solid #ddd; padding:8px;">${formatMoney(partner1 + partner2)}<\/td><td style="border:1px solid #ddd; padding:8px;">${escapeHtml(exp.categoria || 'Geral')}<\/td><td style="border:1px solid #ddd; padding:8px;">${due.toLocaleDateString('pt-BR', { timeZone: TIMEZONE })}<\/td><\/tr>`;
+                                return `<tr><td style="border:1px solid #ddd; padding:8px;">${escapeHtml(exp.descricao)}<\/td><td style="border:1px solid #ddd; padding:8px;">${formatMoney(partner1 + partner2)}<\/td><td style="border:1px solid #ddd; padding:8px;">${escapeHtml(exp.categoria || 'Geral')}<\/td><td style="border:1px solid #ddd; padding:8px;">${due.toLocaleDateString('pt-BR', { timeZone: TIMEZONE })}<\/td><\/tr>`;
                             }).join('')}
                         </tbody>
                     </table>
@@ -4580,7 +4714,8 @@ body.light-theme .sessao-privacidade{border-top-color:rgba(60,20,45,.12)}
         if (!currentPartnerId) return;
         try {
             const targetMonth = `${selectedYear}-${String(selectedMonth+1).padStart(2,'0')}`;
-            await generateRecurringForMonth(targetMonth);
+            // v19: recorrente so gera no ciclo atual; navegar p/ futuro nao cria nada
+            if (targetMonth === getFaturaMonthYearFromDateStr(getCurrentDateRecife())) await generateRecurringForMonth(targetMonth);
             
             await generatePendingInvoices();
             
@@ -4665,7 +4800,7 @@ body.light-theme .sessao-privacidade{border-top-color:rgba(60,20,45,.12)}
                     const percent = (gasto / limit) * 100;
                     budgetDiv.innerHTML += `<div class="budget-item"><div>${escapeHtml(cat)}: ${formatMoney(gasto)} / ${formatMoney(limit)}</div><div class="progress-bar"><div class="progress-fill" style="width:${Math.min(percent,100)}%; background:${gasto > limit ? '#c62828' : 'var(--primary-color)'}"></div></div><button class="delete-budget" data-cat="${escapeHtml(cat)}">❌</button></div>`;
                 }
-                document.querySelectorAll('.delete-budget').forEach(btn => btn.addEventListener('click', async () => await budgetsRef.doc(btn.dataset.cat).delete()));
+                budgetDiv.querySelectorAll('.delete-budget').forEach(btn => btn.addEventListener('click', async () => await budgetsRef.doc(btn.dataset.cat).delete()));
             }
             renderBudgetSummary();
             renderRecurringAnalysis();
@@ -4744,50 +4879,49 @@ body.light-theme .sessao-privacidade{border-top-color:rgba(60,20,45,.12)}
         }, err => console.warn('Listener do chat do Puck falhou:', err));
     }
     
-    // ==================== SWIPE E INDICADORES ====================
+    // ==================== SWIPE (v19: rolagem preservada por aba) ====================
+    const posicoesRolagem = {};
     function resetPageScroll(pageIndex) {
         const page = document.querySelectorAll('.swipe-page')[pageIndex];
-        const container = document.getElementById('swipeContainer');
-        if (container) container.scrollTop = 0;
-        window.scrollTo(0, 0);
-        if (page) {
-            page.scrollTop = 0;
-            requestAnimationFrame(() => { page.scrollTop = 0; });
-        }
+        if (page) { page.scrollTop = 0; posicoesRolagem[pageIndex] = 0; }
     }
     function setupSwipe() {
         const container = document.getElementById('swipeContainer');
-        const indicators = document.getElementById('pageIndicators');
-        const pages = document.querySelectorAll('.swipe-page');
-        indicators.innerHTML = '';
-        for (let i = 0; i < pages.length; i++) {
-            const dot = document.createElement('div');
-            dot.className = 'indicator';
-            dot.onclick = () => goToPage(i);
-            indicators.appendChild(dot);
-        }
-        let lastActive = 0;
+        if (!container || container.dataset.swipePronto) return;
+        container.dataset.swipePronto = '1';
+        let lastActive = 0, ticking = false;
         const update = () => {
+            ticking = false;
             const active = Math.round(container.scrollLeft / container.clientWidth);
-            document.querySelectorAll('.indicator').forEach((dot, idx) => dot.classList.toggle('active', idx === active));
-            if (active !== lastActive) { lastActive = active; resetPageScroll(active); updateConciergeForPage(active); updateActiveNavButton(active); }
+            if (active !== lastActive) {
+                const anterior = document.querySelectorAll('.swipe-page')[lastActive];
+                if (anterior) posicoesRolagem[lastActive] = anterior.scrollTop;
+                lastActive = active;
+                const destino = document.querySelectorAll('.swipe-page')[active];
+                if (destino && posicoesRolagem[active] != null) destino.scrollTop = posicoesRolagem[active];
+                updateConciergeForPage(active); updateActiveNavButton(active);
+            }
         };
-        container.addEventListener('scroll', update);
-        setTimeout(update, 100);
+        container.addEventListener('scroll', () => { if (!ticking) { ticking = true; requestAnimationFrame(update); } }, { passive: true });
+        updateActiveNavButton(0);
     }
-    function goToPage(pageIndex) {
+    function goToPage(pageIndex, opcoes = {}) {
         const container = document.getElementById('swipeContainer');
-        if (container) {
-            resetPageScroll(pageIndex);
-            const pageWidth = container.clientWidth;
-            container.scrollTo({ left: pageWidth * pageIndex, behavior: 'smooth' });
-            setTimeout(() => resetPageScroll(pageIndex), 350);
-        }
+        if (!container) return;
+        const atual = Math.round(container.scrollLeft / container.clientWidth);
+        if (pageIndex === atual && !opcoes.top) { resetPageScroll(pageIndex); return; } // tocar aba ativa volta ao topo
+        const paginas = document.querySelectorAll('.swipe-page');
+        if (paginas[atual]) posicoesRolagem[atual] = paginas[atual].scrollTop;
+        container.scrollTo({ left: container.clientWidth * pageIndex, behavior: 'smooth' });
+        if (opcoes.top) setTimeout(() => resetPageScroll(pageIndex), 60);
+        else if (paginas[pageIndex] && posicoesRolagem[pageIndex] != null) paginas[pageIndex].scrollTop = posicoesRolagem[pageIndex];
+        paginaAtual = pageIndex; atualizarFab(pageIndex); updateActiveNavButton(pageIndex); // concierge via evento de scroll
     }
     function updateActiveNavButton(activeIndex) {
-        document.querySelectorAll('.nav-btn').forEach((btn, idx) => {
-            if (parseInt(btn.dataset.page) === activeIndex) btn.classList.add('active');
-            else btn.classList.remove('active');
+        document.querySelectorAll('.nav-btn').forEach((btn) => {
+            const ativa = parseInt(btn.dataset.page) === activeIndex;
+            btn.classList.toggle('active', ativa);
+            if (ativa) btn.setAttribute('aria-current', 'page'); else btn.removeAttribute('aria-current');
         });
     }
     
@@ -4842,7 +4976,22 @@ body.light-theme .sessao-privacidade{border-top-color:rgba(60,20,45,.12)}
     }
     
     // ==================== INICIALIZAÇÃO ====================
+    let _initAppFeito = false;
     async function initApp() {
+        if (_initAppFeito) {
+            const sel0 = document.getElementById('current-user-select').value;
+            partner1Name = document.getElementById('name1').value.trim(); partner2Name = document.getElementById('name2').value.trim();
+            currentPartnerId = (sel0 === partner1Name) ? 'partner1' : 'partner2';
+            updateUIWithNames();
+            document.getElementById('login-container').style.display = 'none';
+            document.getElementById('app-container').style.display = 'flex';
+            document.getElementById('conciergeContainer').style.display = 'flex';
+            document.getElementById('puckChatBtn').style.display = 'flex';
+            atualizarFab(paginaAtual);
+            debouncedUpdateDashboard();
+            return;
+        }
+        _initAppFeito = true;
         const n1 = document.getElementById('name1').value.trim();
         const n2 = document.getElementById('name2').value.trim();
         const sel = document.getElementById('current-user-select').value;
@@ -4947,6 +5096,7 @@ body.light-theme .sessao-privacidade{border-top-color:rgba(60,20,45,.12)}
             }
         });
         setupAllCurrencyInputs();
+        atualizarFab(paginaAtual);
         renderImprovements();
         showLoading(false);
         firstLoad = false;
@@ -5090,6 +5240,7 @@ body.light-theme .sessao-privacidade{border-top-color:rgba(60,20,45,.12)}
             document.getElementById('app-container').style.display = 'flex';
             document.getElementById('conciergeContainer').style.display = 'flex';
             document.getElementById('puckChatBtn').style.display = 'flex';
+            atualizarFab(paginaAtual);
             updateDashboard();
         }
         atualizarSeloAuth();
@@ -5221,6 +5372,7 @@ body.light-theme .sessao-privacidade{border-top-color:rgba(60,20,45,.12)}
         document.getElementById('app-container').style.display = 'none';
         document.getElementById('conciergeContainer').style.display = 'none';
         document.getElementById('puckChatBtn').style.display = 'none';
+        atualizarFab(3);
         localStorage.removeItem('couple_last_user');
         if (ponte && typeof ponte.setWebViewString === 'function') ponte.setWebViewString('SAIR::');
         else location.reload();
@@ -5230,8 +5382,8 @@ body.light-theme .sessao-privacidade{border-top-color:rgba(60,20,45,.12)}
         const n2 = document.getElementById('name2').value.trim();
         const sel = document.getElementById('current-user-select');
         sel.innerHTML = '<option value="">-- Selecione --</option>';
-        if(n1) sel.innerHTML += `<option value="${n1}">${n1}</option>`;
-        if(n2) sel.innerHTML += `<option value="${n2}">${n2}</option>`;
+        if(n1) sel.innerHTML += `<option value="${escapeHtml(n1)}">${escapeHtml(n1)}</option>`;
+        if(n2) sel.innerHTML += `<option value="${escapeHtml(n2)}">${escapeHtml(n2)}</option>`;
     }
     function loadSavedLogin() {
         const n1 = localStorage.getItem('couple_name1');
@@ -5330,8 +5482,11 @@ body.light-theme .sessao-privacidade{border-top-color:rgba(60,20,45,.12)}
     document.getElementById('puckChatClose')?.addEventListener('click', () => togglePuckChat(false));
     document.getElementById('puckChatSend')?.addEventListener('click', sendPuckChatMessage);
     document.getElementById('puckChatInput')?.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); sendPuckChatMessage(); } });
+    document.addEventListener('click', (e) => { const b = e.target.closest('.empty-action'); if (!b) return; const pg = parseInt(b.dataset.goPage); if (pg >= 0) goToPage(pg, { top: true }); else { openSettingsModal(); showSettingsSection('goals'); } });
+    document.addEventListener('keydown', (e) => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches?.('[role="button"]')) { e.preventDefault(); e.target.click(); } });
     document.getElementById('name1').addEventListener('input', updateUserSelect);
     document.getElementById('name2').addEventListener('input', updateUserSelect);
+    window.addEventListener('load', () => { if (currentPartnerId) debouncedUpdateDashboard(); }); // Chart.js (defer) pronto
     loadSavedLogin();
     if (window.firebase && firebase.auth) firebase.auth().onAuthStateChanged(() => {
         authInicialPronto = true; authInicialEspera.splice(0).forEach(r => r());
@@ -5340,12 +5495,9 @@ body.light-theme .sessao-privacidade{border-top-color:rgba(60,20,45,.12)}
     iniciarPonteLogin();
     if (document.getElementById('name1').value.trim() && document.getElementById('name2').value.trim()) updateUserSelect();
 
-    // v15 visual: botao flutuante Novo gasto (so navega para a pagina Nova)
+    // v19: FAB sem setInterval; visibilidade atualizada em atualizarFab()
     (function(){var fab=document.getElementById('fab-novo-gasto');if(!fab)return;
-      fab.addEventListener('click',function(){if(typeof goToPage==='function')goToPage(3);});
-      setInterval(function(){var app=document.getElementById('app-container');var aberto=app&&getComputedStyle(app).display!=='none';
-        var paginaAtual=document.querySelector('.nav-btn.active');var naNova=paginaAtual&&paginaAtual.getAttribute('data-page')==='3';
-        fab.style.display=(aberto&&!naNova)?'inline-flex':'none';},600);})();
+      fab.addEventListener('click',function(){goToPage(3,{top:true});});})();
 </script>
 </body>
 </html>
