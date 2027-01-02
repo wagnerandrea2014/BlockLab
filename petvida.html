@@ -805,7 +805,7 @@ body{background:
           <svg viewBox="0 0 24 24"><path d="M12 2C8 2 5 4 5 7c0 1.6 1 3 2.5 3.8C5.6 12 4 14 4 16.5 4 19.5 7.5 22 12 22s8-2.5 8-5.5c0-2.5-1.6-4.5-3.5-5.7C18 10 19 8.6 19 7c0-3-3-5-7-5z"/></svg>
         </div>
         <div>
-          <div class="hdr-title">PetVida <span class="hdr-version">v11.1-teste</span></div>
+          <div class="hdr-title">PetVida <span class="hdr-version">v11.2-teste</span></div>
           <div class="hdr-sub" id="hdrSub">Cuide bem do seu melhor amigo</div>
         </div>
       </div>
@@ -967,7 +967,7 @@ body{background:
 /* ============================================================
    CONFIGURAÇÃO GLOBAL
 ============================================================ */
-const APP_VERSION = 'v11.1-teste';
+const APP_VERSION = 'v11.2-teste';
 const APP_VERSION_DATE = '2027-01-02';
 
 const FIREBASE_CONFIG = {
@@ -2528,25 +2528,38 @@ const CACHE_DURACAO = 10 * 60 * 1000;
 let cotaEstado = {excedidaEm: 0, proximaTentativa: 0, tentativas: 0, groundingDesativado: false};
 try{ const s = localStorage.getItem('petvida_cota'); if(s) cotaEstado = {...cotaEstado, ...JSON.parse(s)}; }catch(e){}
 function saveCota(){ try{ localStorage.setItem('petvida_cota', JSON.stringify(cotaEstado)); }catch(e){} }
+let ultimoDiagnosticoIA = '';
+try{ ultimoDiagnosticoIA = localStorage.getItem('petvida_ia_diag') || ''; }catch(e){}
+function registrarDiagnosticoIA(txt){ ultimoDiagnosticoIA = String(txt||'').slice(0,300); try{ localStorage.setItem('petvida_ia_diag', ultimoDiagnosticoIA); }catch(e){} }
+function limparChaveIA(k){ return String(k||'').replace(/[\s"']/g,''); }
+async function detalheErroGoogle(res){
+  try{ const d = await res.clone().json(); const e = d && d.error;
+    if(e) return ((e.status||'') + ' ' + (e.message||'')).trim().slice(0,220);
+  }catch(_){}
+  try{ return (await res.text()).slice(0,220); }catch(_){ return ''; }
+}
 
 async function descobrirModelosDisponiveis(chaveLimpa){
   const agora = Date.now();
   if(modelosDisponiveisCache && (agora - cacheTimestamp) < CACHE_DURACAO) return modelosDisponiveisCache;
   try{
-    const res = await fetch('https://generativelanguage.googleapis.com/v1beta/models', {method:'GET', headers:{'x-goog-api-key': chaveLimpa}});
-    if(!res.ok) return null;
+    const res = await fetch('https://generativelanguage.googleapis.com/v1beta/models?pageSize=200', {method:'GET', headers:{'x-goog-api-key': chaveLimpa}});
+    if(!res.ok){ registrarDiagnosticoIA('listar modelos HTTP ' + res.status + ': ' + await detalheErroGoogle(res)); return null; }
     const data = await res.json();
     if(!data.models) return null;
-    const modelos = data.models.filter(m => m.supportedGenerationMethods && m.supportedGenerationMethods.includes('generateContent')).map(m => ({nome: m.name.replace('models/', '')}));
+    const modelos = data.models
+      .filter(m => m.supportedGenerationMethods && m.supportedGenerationMethods.includes('generateContent'))
+      .map(m => ({nome: m.name.replace('models/', '')}))
+      .filter(m => !/(embedding|imagen|veo|tts|audio|live|aqa|learnlm)/i.test(m.nome));
     modelosDisponiveisCache = modelos; cacheTimestamp = agora; return modelos;
-  }catch(e){ return null; }
+  }catch(e){ registrarDiagnosticoIA('listar modelos rede: ' + e.message); return null; }
 }
 function ordenarModelosPorPreferencia(modelos){
   if(!modelos) return [];
   const prio = [
-    {m:/^gemini-2\.0-flash$/,p:100},{m:/^gemini-2\.0-flash-lite$/,p:98},{m:/^gemini-2\.5-flash$/,p:95},
-    {m:/^gemini-3\.6-flash$/,p:90},{m:/^gemini-3\.5-flash$/,p:85},{m:/^gemini-3\.1-pro$/,p:80},
-    {m:/flash/i,p:30},{m:/pro/i,p:25},{m:/gemini/i,p:10}
+    {m:/^gemini-2\.5-flash$/,p:100},{m:/^gemini-2\.0-flash$/,p:96},{m:/^gemini-2\.5-flash-lite$/,p:94},
+    {m:/^gemini-2\.0-flash-lite$/,p:92},{m:/robotics/i,p:88},{m:/^gemini-3.*flash/i,p:85},
+    {m:/flash/i,p:60},{m:/pro/i,p:40},{m:/gemini/i,p:20}
   ];
   return modelos.slice().sort((a, b) => {
     const pa = prio.reduce((x, p) => p.m.test(a.nome) ? Math.max(x, p.p) : x, 0);
@@ -2576,15 +2589,16 @@ ${petCtx ? `\nPET: ${petCtx.nome} | ${petCtx.especie} | ${petCtx.raca || 'SRD'} 
   if(cfg.model && cfg.model.trim()) modelos.push(cfg.model.trim());
   const disp = await descobrirModelosDisponiveis(chaveLimpa);
   if(disp && disp.length > 0) ordenarModelosPorPreferencia(disp).forEach(m => { if(!modelos.includes(m.nome)) modelos.push(m.nome); });
-  ['gemini-2.0-flash','gemini-2.0-flash-lite','gemini-2.5-flash','gemini-3.6-flash','gemini-1.5-flash-latest'].forEach(m => { if(!modelos.includes(m)) modelos.push(m); });
+  ['gemini-2.5-flash','gemini-2.0-flash','gemini-2.5-flash-lite','gemini-2.0-flash-lite','gemini-robotics-er-2-preview'].forEach(m => { if(!modelos.includes(m)) modelos.push(m); });
   const tentarGrounding = !cotaEstado.groundingDesativado;
   let ultimo = null, todos429 = true;
   for(const modelo of modelos){
     let r = await tentarChamarModelo(modelo, chaveLimpa, sysPrompt, pergunta, tentarGrounding);
     if(r && r.erro && r.statusCode === 400 && tentarGrounding) r = await tentarChamarModelo(modelo, chaveLimpa, sysPrompt, pergunta, false);
+    if(r && r.erro && r.statusCode === 400) r = await tentarChamarModelo(modelo, chaveLimpa, sysPrompt, pergunta, false, true);
     if(r && r.erro && r.statusCode === 429){ ultimo = r; continue; }
     if(r && r.statusCode !== 429) todos429 = false;
-    if(r && r.erro && (r.statusCode === 401 || r.statusCode === 403)) return r;
+    if(r && r.erro && r.chaveInvalida) return r;
     if(r && r.erro){ ultimo = r; continue; }
     if(r && r.texto){
       if(iaConfig.model !== modelo){ iaConfig.model = modelo; saveIAConfig(); }
@@ -2602,7 +2616,7 @@ ${petCtx ? `\nPET: ${petCtx.nome} | ${petCtx.especie} | ${petCtx.raca || 'SRD'} 
   }
   return ultimo || {erro: true, motivo: 'Nenhum modelo disponível', statusCode: 404};
 }
-async function tentarChamarModelo(modelo, chaveLimpa, sysPrompt, pergunta, usarGrounding){
+async function tentarChamarModelo(modelo, chaveLimpa, sysPrompt, pergunta, usarGrounding, semSafety){
   try{
     const body = {
       contents: [{role:'user', parts:[{text: sysPrompt + '\n\n---\n\nPERGUNTA:\n' + pergunta}]}],
@@ -2614,14 +2628,17 @@ async function tentarChamarModelo(modelo, chaveLimpa, sysPrompt, pergunta, usarG
         {category:'HARM_CATEGORY_DANGEROUS_CONTENT',threshold:'BLOCK_NONE'}
       ]
     };
+    if(semSafety) delete body.safetySettings;
     if(usarGrounding) body.tools = [{google_search: {}}];
     const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${modelo}:generateContent`, {
       method:'POST', headers:{'Content-Type':'application/json','x-goog-api-key':chaveLimpa}, body: JSON.stringify(body)
     });
-    if(res.status === 404) return {erro:true, motivo:'Modelo indisponível', statusCode:404};
-    if(res.status === 429) return {erro:true, motivo:'Cota excedida', statusCode:429};
-    if(res.status === 401 || res.status === 403) return {erro:true, motivo:'Chave inválida', statusCode:res.status};
-    if(!res.ok) return {erro:true, motivo:'HTTP '+res.status, statusCode:res.status};
+    if(!res.ok){
+      const det = await detalheErroGoogle(res);
+      registrarDiagnosticoIA(modelo + ' HTTP ' + res.status + ': ' + det);
+      const chaveInvalida = /API key not valid|API_KEY_INVALID|invalid api key/i.test(det);
+      return {erro:true, motivo:'HTTP '+res.status, statusCode:res.status, detalhe:det, modelo, chaveInvalida};
+    }
     const data = await res.json();
     let texto = '', finishReason = '', fontes = [];
     if(data.candidates && data.candidates[0]){
@@ -2632,7 +2649,7 @@ async function tentarChamarModelo(modelo, chaveLimpa, sysPrompt, pergunta, usarG
         fontes = c.groundingMetadata.groundingChunks.filter(x => x.web).map(x => ({titulo: (x.web.title || 'Fonte').replace(/[\[\]]/g,''), uri: x.web.uri || ''})).filter(f => f.uri);
       }
     }
-    if(!texto) return {erro:true, motivo:'Resposta vazia', statusCode:200};
+    if(!texto){ registrarDiagnosticoIA(modelo + ' resposta vazia finishReason=' + finishReason); return {erro:true, motivo:'Resposta vazia ('+finishReason+')', statusCode:200, modelo}; }
     let aviso = '';
     if(finishReason === 'MAX_TOKENS') aviso = '\n\n---\n_⚠️ Resposta longa cortada._';
     else if(finishReason === 'SAFETY') aviso = '\n\n---\n_⚠️ Conteúdo filtrado._';
@@ -2812,7 +2829,7 @@ function limparChat(){
 function confirmarLimparChat(){ state.chat = []; saveChatHistory(); closeModal(); renderChat(); toast('Conversa limpa'); }
 async function testarConexaoIA(){
   const prov = $('#iaProvider') ? $('#iaProvider').value : 'gemini';
-  const key = ($('#iaApiKey') ? $('#iaApiKey').value : '').trim();
+  const key = limparChaveIA($('#iaApiKey') ? $('#iaApiKey').value : '');
   const model = ($('#iaModel') ? $('#iaModel').value : '').trim();
   if(!key){ mostrarResultadoTeste(false, 'Informe a chave'); return; }
   mostrarResultadoTeste(null, 'Testando...');
@@ -2823,7 +2840,7 @@ async function testarConexaoIA(){
   iaConfig.provider = prov; iaConfig.apiKey = key; iaConfig.model = model;
   try{
     const res = prov === 'gemini' ? await testarGeminiMinimo(key, model) : await chamarIAReal('Olá, responda "ok" em uma linha.', null);
-    if(res && res.erro){ mostrarResultadoTeste(false, mensagemErroIA(res)); iaConfig = backup; saveIAConfig(); }
+    if(res && res.erro){ mostrarResultadoTeste(false, mensagemErroIA(res) + ' Tire uma foto desta mensagem e mande pro Puck.'); iaConfig.status='erro'; saveIAConfig(); }
     else if(res && res.texto){
       const m = res.modelo || iaConfig.model || 'detectado';
       const w = res.comGrounding ? ' + 🌐' : '';
@@ -2835,30 +2852,44 @@ async function testarConexaoIA(){
 }
 function mensagemErroIA(r){
   const c = r && r.statusCode;
-  if(c === 401 || c === 403) return 'Chave inválida ou sem permissão. Confira a chave colada (sem espaços) ou gere outra no Google AI Studio.';
-  if(c === 429) return 'Limite de uso (quota) atingido por agora. Aguarde alguns minutos e teste de novo.';
-  if(c === 404) return 'Modelo indisponível para esta chave. Apague o campo Modelo para autodetecção.';
-  if(c === 400) return 'Pedido recusado pela IA (400). Apague o campo Modelo e teste de novo.';
-  if(c === 0) return 'Sem conexão com a IA. Confira a internet e tente de novo.';
-  return (r && r.motivo) ? r.motivo : 'Erro inesperado na IA.';
+  const diag = (r && r.detalhe) ? ' Detalhe: ' + r.detalhe : (ultimoDiagnosticoIA ? ' Detalhe: ' + ultimoDiagnosticoIA : '');
+  if(r && r.chaveInvalida) return 'O Google recusou esta chave como inválida.' + diag;
+  if(c === 401 || c === 403) return 'Sem permissão para este modelo/chave (HTTP ' + c + ').' + diag;
+  if(c === 429) return 'Limite de uso (quota) deste modelo atingido por agora.' + diag;
+  if(c === 404) return 'Modelo indisponível para esta chave.' + diag;
+  if(c === 400) return 'Pedido recusado pela IA (400).' + diag;
+  if(c === 0) return 'Sem conexão com a IA. Confira a internet.' + diag;
+  return ((r && r.motivo) ? r.motivo : 'Erro inesperado na IA.') + diag;
 }
 async function testarGeminiMinimo(chave, modeloPedido){
+  chave = limparChaveIA(chave);
   const disp = await descobrirModelosDisponiveis(chave);
-  if(!disp) return {erro:true, motivo:'Chave inválida', statusCode:401};
   let modelos = [];
-  if(modeloPedido) modelos.push(modeloPedido);
+  if(modeloPedido) modelos.push(modeloPedido.trim());
+  if(iaConfig.model && !modelos.includes(iaConfig.model)) modelos.push(iaConfig.model);
   ordenarModelosPorPreferencia(disp).forEach(m=>{ if(!modelos.includes(m.nome)) modelos.push(m.nome); });
-  let ultimo = {erro:true, motivo:'Nenhum modelo disponível', statusCode:404};
-  for(const modelo of modelos.slice(0,6)){
+  ['gemini-2.5-flash','gemini-2.0-flash','gemini-2.5-flash-lite','gemini-robotics-er-2-preview'].forEach(m=>{ if(!modelos.includes(m)) modelos.push(m); });
+  let ultimo = {erro:true, motivo: disp ? 'Nenhum modelo respondeu' : 'Não consegui listar modelos', statusCode: disp ? 404 : 0, detalhe: ultimoDiagnosticoIA};
+  for(const modelo of modelos.slice(0,10)){
     try{
       const res = await fetch('https://generativelanguage.googleapis.com/v1beta/models/' + modelo + ':generateContent', {
         method:'POST', headers:{'Content-Type':'application/json','x-goog-api-key':chave},
-        body: JSON.stringify({contents:[{role:'user',parts:[{text:'Responda apenas: ok'}]}], generationConfig:{maxOutputTokens:8, temperature:0}})
+        body: JSON.stringify({contents:[{role:'user',parts:[{text:'Responda apenas: ok'}]}], generationConfig:{maxOutputTokens:256, temperature:0}})
       });
-      if(res.ok){ const d = await res.json(); const txt = d.candidates?.[0]?.content?.parts?.map(p=>p.text||'').join('') || ''; if(txt) return {texto:txt.trim(), modelo}; ultimo={erro:true,motivo:'Resposta vazia',statusCode:200}; continue; }
-      ultimo = {erro:true, motivo:'HTTP '+res.status, statusCode:res.status};
-      if(res.status===401||res.status===403||res.status===429) return ultimo;
-    }catch(e){ return {erro:true, motivo:'Rede: '+e.message, statusCode:0}; }
+      if(res.ok){
+        const d = await res.json();
+        const cand = d.candidates && d.candidates[0];
+        const txt = cand && cand.content && cand.content.parts ? cand.content.parts.map(x=>x.text||'').join('') : '';
+        if(txt) { registrarDiagnosticoIA('ok ' + modelo); return {texto:txt.trim(), modelo}; }
+        ultimo = {erro:true, motivo:'Resposta vazia', statusCode:200, modelo, detalhe:'finishReason=' + (cand ? cand.finishReason : '?')};
+        continue;
+      }
+      const det = await detalheErroGoogle(res);
+      registrarDiagnosticoIA('teste ' + modelo + ' HTTP ' + res.status + ': ' + det);
+      ultimo = {erro:true, motivo:'HTTP '+res.status, statusCode:res.status, modelo, detalhe:det,
+        chaveInvalida:/API key not valid|API_KEY_INVALID|invalid api key/i.test(det)};
+      if(ultimo.chaveInvalida) return ultimo;
+    }catch(e){ ultimo = {erro:true, motivo:'Rede: '+e.message, statusCode:0, modelo}; }
   }
   return ultimo;
 }
@@ -2879,7 +2910,7 @@ function abrirModalConfigIA(){
         <div style="margin-bottom:4px"><strong>Provedor:</strong> ${provAtual === 'gemini' ? '🟢 Gemini' : provAtual === 'openai' ? '⚡ OpenAI' : provAtual === 'anthropic' ? '🟣 Claude' : '💡 Local'}</div>
         <div style="margin-bottom:4px"><strong>Modelo:</strong> ${iaConfig.model || '(auto)'}</div>
         <div style="margin-bottom:8px"><strong>Chave:</strong> ${iaConfig.apiKey ? '🔒 chave salva (oculta)' : '⚠️ Vazia'}</div>
-        <div>${statusBadge}</div>
+        <div>${statusBadge}</div>${ultimoDiagnosticoIA ? '<div style="margin-top:8px;font-size:11px;word-break:break-word"><strong>Último diagnóstico:</strong> ' + esc(ultimoDiagnosticoIA) + '</div>' : ''}
       </div>
     </div>
     <div class="field"><label>PROVEDOR</label>
@@ -2925,14 +2956,19 @@ function atualizarConfigIA(){ renderCamposConfigIA(); }
 async function salvarConfigIA(){
   const prov = $('#iaProvider').value;
   if(prov === 'local'){ iaConfig = {provider:'local', apiKey:'', model:'', status:'desconhecido'}; saveIAConfig(); closeModal(); toast('Modo offline 💡'); renderChat(); return; }
-  const key = ($('#iaApiKey').value || '').trim();
+  const key = limparChaveIA($('#iaApiKey').value || '');
   const model = ($('#iaModel').value || '').trim();
   if(!key){ toast('Cole sua chave de API'); return; }
   modelosDisponiveisCache = null; cacheTimestamp = 0;
   if(prov === 'gemini'){
     mostrarResultadoTeste(null, 'Testando a chave com uma chamada mínima...');
     const res = await testarGeminiMinimo(key, model);
-    if(!res || res.erro){ mostrarResultadoTeste(false, mensagemErroIA(res)); return; }
+    if(!res || res.erro){
+      iaConfig = {provider: prov, apiKey: key, model: model || iaConfig.model || '', status: 'erro'};
+      saveIAConfig(); renderChat();
+      mostrarResultadoTeste(false, 'Chave salva neste aparelho, mas o teste não confirmou. ' + mensagemErroIA(res) + ' Tire uma foto desta mensagem e mande pro Puck.');
+      return;
+    }
     iaConfig = {provider: prov, apiKey: key, model: res.modelo || model, status: 'ok'};
     saveIAConfig(); mostrarResultadoTeste(true, 'Chave válida e salva neste aparelho. Modelo ativo: ' + iaConfig.model);
     toast('Gemini conectado ✅'); renderChat(); return;
